@@ -1,3 +1,4 @@
+import { IDLE_RPM } from "./vehicleModel";
 import { FIGMA_DEFAULT, RPM_MAX, type ClusterState, type DashMessage, type Lamp, type LampId } from "./clusterState";
 import { ModePanel, ParamPanel, ViewsPanel } from "./RoadCluster";
 import "./cluster.css";
@@ -9,7 +10,7 @@ import warningRed from "./assets/cluster/warning-red.svg";
 import wrench from "./assets/cluster/wrench.svg";
 import arcTrack from "./assets/cluster/speed-arc-track.svg";
 import arcFill from "./assets/cluster/speed-arc-fill.svg";
-import arcRing from "./assets/cluster/speed-arc-ring.svg";
+import arcFillGreen from "./assets/cluster/speed-arc-fill-green.svg";
 import fuelPump from "./assets/cluster/fuel-pump.svg";
 import oilCan from "./assets/cluster/temperature.svg"; // the file is misnamed: it is the oil can
 import coolant from "./assets/cluster/coolant.svg";
@@ -29,8 +30,8 @@ import fuelPumpAmber from "./assets/cluster/fuel-pump-amber.svg";
 // node 1:52565 "Road Mode- 01" (slide 31, Interface 03). Native size 610 x 225.4 px. Every element sits at the
 // position, size, font and colour of the Figma frame (the Stage 1 layout); only the values move.
 
-// The page opens on the frame exactly as drawn (Sukhman: "start as drawn"). The engine is cold there, so the
-// temperature bars are empty, as in the frame.
+// The Figma frame exactly as drawn, for ?state=figma. The engine is cold there, so the temperature bars are empty.
+// The live page no longer opens on it (Sukhman: the dash starts at 0).
 export const ORIGINAL_DRAWN: ClusterState = { ...FIGMA_DEFAULT, coolantC: 24 };
 
 // RPM arc geometry, measured from the Figma path data: circle centre (96.0, 95.15) in the 190 x 144 SVG, the band
@@ -48,6 +49,50 @@ function arcMask(rpm: number) {
   const end = f > 0 ? ARC_LEAD_DEG + ARC_SWEEP_DEG * f : 0;
   const g = `conic-gradient(from ${ARC_START_DEG - ARC_LEAD_DEG}deg at ${ARC_AT}, #000 ${end}deg, transparent ${end + 0.3}deg)`;
   return { maskImage: g, WebkitMaskImage: g };
+}
+
+// The bar is empty while the engine idles (Sukhman): it fills from 1,500 rpm, just above the 1,300 rpm idle.
+const BAR_FROM_RPM = IDLE_RPM + 200;
+// Shift cue (Sukhman): the whole bar turns green at the upshift point. The V4 S cue sits at 13,500 rpm in 1st to 5th
+// [Measured owner report, plus the manuals' rule of peak-power rpm; research_notes > Panigale V4 S shift points].
+// No green in 6th, in neutral or with a cold engine (bikeState). At the limiter the bar is back to the frame's red.
+
+// Bow wave (interaction 4, approved by Sukhman): the Figma dashed ring redrawn as 39 dashes (measured from the path:
+// centre (94.87, 94.65), radius 94.23, a 3.2 deg dash every 6.43 deg from 237.77 deg, red #C90203). At rest it is the
+// frame's ring. Once the bar moves, the dashes just ahead of its tip lift outward like a wave pushed by a boat: the
+// lift grows from 3 to 16 px with rpm, peaks 7 deg ahead of the tip and spans about four dashes, and those dashes turn
+// bright. Dashes behind the tip dim to 45 %, the rest to 60 %. At the shift point the wave turns green.
+const RING = { x: 94.87, y: 94.65, r: 94.23, period: 6.43, len: 3.2, first: 237.77, count: 39 };
+const BAND_START = 236.5;
+const BAND_SWEEP = 247;
+const WAVE_RED = "#FF3B30";
+const WAVE_GREEN = "#3BE05A";
+function ringArc(a0: number, a1: number, r: number) {
+  const p = (a: number) => {
+    const t = (a * Math.PI) / 180;
+    return [RING.x + r * Math.sin(t), RING.y - r * Math.cos(t)];
+  };
+  const [x0, y0] = p(a0);
+  const [x1, y1] = p(a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function BowWaveRing({ rpm, shift, still }: { rpm: number; shift: boolean; still?: boolean }) {
+  const f = Math.min(1, Math.max(0, rpm / RPM_MAX));
+  const moving = f > 0 && !still;
+  const tip = BAND_START + BAND_SWEEP * f;
+  const amp = 3 + 13 * f;
+  return (
+    <svg className="a" viewBox="0 0 190 144" style={{ ...ARC_BOX, overflow: "visible" }} aria-hidden="true">
+      {Array.from({ length: RING.count }, (_, i) => {
+        const a = RING.first + i * RING.period;
+        const k = moving ? Math.exp(-(((a + RING.len / 2 - (tip + 7)) / 10) ** 2)) : 0;
+        const inWave = k > 0.08;
+        const color = inWave ? (shift ? WAVE_GREEN : WAVE_RED) : "#C90203";
+        const opacity = !moving || inWave ? 1 : a < tip ? 0.45 : 0.6 + 0.4 * k;
+        return <path key={i} d={ringArc(a, a + RING.len, RING.r + amp * k)} stroke={color} strokeOpacity={opacity} strokeWidth={1 + 0.9 * k} fill="none" />;
+      })}
+    </svg>
+  );
 }
 
 type Box = { left: number; top: number; width: number; height: number };
@@ -76,7 +121,8 @@ function lit(value: Lamp | undefined, blink: boolean, test: boolean) {
   return 0;
 }
 
-export function OriginalCluster({ state }: { state: ClusterState }) {
+// asDrawn: the ring stays at rest, as in the Figma frame (used by ?state=figma, the reference view).
+export function OriginalCluster({ state, asDrawn }: { state: ClusterState; asDrawn?: boolean }) {
   if (state.screen.kind === "off") return <div className="cluster orig" role="img" aria-label="Simulated instrument panel, ignition off" />;
   if (state.screen.kind === "splash") {
     return (
@@ -95,6 +141,8 @@ export function OriginalCluster({ state }: { state: ClusterState }) {
   const drlOn = !highOn && state.lamps.drl === "on";
   const turnLit = (on: boolean) => (test || (on && state.blink) ? 1 : 0);
   const fuelSegs = Math.min(8, Math.max(0, Math.round((state.fuelL / 17) * 8)));
+  const barRpm = state.rpm >= BAR_FROM_RPM ? state.rpm : 0;
+  const green = state.shift === "shift";
   const tempSegs = test ? 5 : TEMP_STEPS.filter((t) => state.coolantC >= t).length;
 
   return (
@@ -117,10 +165,11 @@ export function OriginalCluster({ state }: { state: ClusterState }) {
       {s.kind === "modes" && <ModePanel state={state} />}
       {s.kind === "views" && <ViewsPanel state={state} view={s.view} />}
 
-      {/* centre: RPM arc (the red band follows rpm), speed, unit, turn arrows, mode */}
+      {/* centre: RPM arc (the red band follows rpm, green at the shift point), the bow-wave ring, speed, unit, turn
+          arrows, mode */}
       <img className="a" src={arcTrack} alt="" style={ARC_BOX} />
-      <img className="a" src={arcFill} alt="" style={{ ...ARC_BOX, ...arcMask(state.rpm) }} />
-      <img className="a" src={arcRing} alt="" style={ARC_BOX} />
+      <img className="a" src={green ? arcFillGreen : arcFill} alt="" style={{ ...ARC_BOX, ...arcMask(barRpm) }} />
+      <BowWaveRing rpm={barRpm} shift={green} still={asDrawn} />
       <p className="t o-speed">{state.speedKmh}</p>
       <p className="t o-unit">KM/HR</p>
       {/* the grey arrows are the frame's unlit indicators; the lit one blinks green over it */}

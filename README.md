@@ -117,7 +117,7 @@ Sukhman asked for K's minimal decisions in the Road cluster. Departures from the
 ## Original Road Mode 01 as a working prototype (Sukhman, Dec 2026)
 Sukhman: "make a simulator of this very interface, exactly as the design I created." The page (`index.html`) now shows the original Figma frame (node 1:52565), live from the keyboard. The refined version (rounds 1 to 4 plus the K decisions) stays in the code: `?design=refined`, or its previews `?preview=r-...`.
 - Code: `src/OriginalCluster.tsx` and `src/original.css`, the Stage 1 layout taken from the frame (every position, size, font and colour), driven by the same bike logic and sound as before.
-- Opens on the frame exactly as drawn (56 km/h, gear 3, Rear ABS Inactive, lamps lit). From the first ignition press it is live: messages and lamps show only on their event (Sukhman's choice). `?state=figma` freezes the drawn frame.
+- Starts with the ignition off and reads 0 once it is on (Sukhman, superseding "opens as drawn"). Messages and lamps show only on their event. `?state=figma` freezes the drawn frame (56 km/h, gear 3, Rear ABS Inactive, lamps lit) for the pixel check.
 - Checked against `reference/figma-road-mode-01.png` at native size: the shapes match, and what remains is edge anti-aliasing (verified by pixel difference).
 
 Departures from the raw export, each needed to make the frame work (verified unless marked):
@@ -130,3 +130,10 @@ Departures from the raw export, each needed to make the frame work (verified unl
 - Message block: other messages use the same icon place and the same two text lines as "Rear ABS / Inactive".
 - Lamps the frame has no place for: the engine and side stand lamps sit after the wrench on the same row, and the high beam shares the DRL slot (inferred placement).
 - Menus (riding mode list, rider aids, views) open in the left block, where messages show. Start-up uses the Ducati logo screen, as before.
+
+### Rev bar, shift cue and bow wave (Sukhman, Dec 2026)
+Sukhman asked for a start at 0, an empty bar at idle, a bar that rises with the speed, a green bar at each gear's shift point, and a moving dashed ring. Of five ring interactions (`design/ring-interactions/`) he picked 4, Bow wave.
+- Empty at idle: the bar shows nothing below 1,500 rpm (idle 1,300 plus 200), so it fills only on the throttle (verified).
+- Shift point: the bar turns green at 13,500 rpm in 1st to 5th (verified in a ride, 1st and 2nd). Ducati publishes no per-gear figure for the V4 S; 13,500 rpm is peak power, and the manuals put the shift light at peak power (research: `research_notes/Panigale V4 S shift points/shift_points.md`, medium-low confidence that it is Ducati's exact default). No green in 6th (no gear to shift to, inferred), in neutral, or with the engine under 70 C (the shared cold-engine rule; about 46 s after a cold start, kept realistic by Sukhman).
+- Green fill: `speed-arc-fill-green.svg` is the frame's red fill with the two gradient stops swapped for green (#3BE05A to #0C5A1F). Red at the limiter is the frame's own fill.
+- Bow wave: the dashed ring is redrawn as 39 SVG dashes measured from the frame's ring (same centre, radius, length, spacing, colour and 1 px weight), so at rest it matches the frame (verified by pixel difference). While the bar moves, the dashes just ahead of the tip lift outward, up to 3 + 13 px as the revs rise, turn bright red, or green at the shift point; dashes behind the tip dim. `?state=figma` keeps the ring at rest.

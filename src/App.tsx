@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { RoadCluster } from "./RoadCluster";
 import { OriginalCluster, ORIGINAL_DRAWN } from "./OriginalCluster";
 import { useCluster } from "./useCluster";
@@ -76,11 +76,8 @@ export default function App() {
   const refined = q.get("design") === "refined" || (preview !== null && preview in PREVIEWS);
   const frozen = figma || (refined && preview !== null && preview in PREVIEWS);
   const live = useCluster(frozen);
-  // Start as drawn (Sukhman): until the ignition is first switched on, the original shows the Figma frame itself.
-  const started = useRef(false);
-  if (live.state.screen.kind !== "off") started.current = true;
-  const state = figma ? ORIGINAL_DRAWN : frozen ? PREVIEWS[preview!] : !refined && !started.current ? ORIGINAL_DRAWN : live.state;
-  const Cluster = refined ? RoadCluster : OriginalCluster;
+  // The live page starts with the ignition off and reads 0 once it is on (Sukhman); ?state=figma shows the drawn frame.
+  const state = figma ? ORIGINAL_DRAWN : frozen ? PREVIEWS[preview!] : live.state;
   const scale = useFitScale(2.4);
   return (
     <main className="stage">
@@ -90,7 +87,7 @@ export default function App() {
       </header>
       <div className="cluster-frame" style={{ width: NATIVE_W * scale, height: NATIVE_H * scale }}>
         <div style={{ transform: `scale(${scale})`, transformOrigin: "top left" }}>
-          <Cluster state={state} />
+          {refined ? <RoadCluster state={state} /> : <OriginalCluster state={state} asDrawn={figma} />}
         </div>
       </div>
       {!frozen && live.steps && (

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Road Mode 01: dashed ring interactions</title>
+<script src="assets.js"></script>
+<style>
+  html, body { margin: 0; background: #0b0b0b; color: #fff; }
+  .sheet { padding: 40px 44px 44px; width: max-content; font-family: "Inter", sans-serif; }
+  .sheet h1 { margin: 0 0 6px; font-size: 30px; font-weight: 700; letter-spacing: -0.6px; }
+  .sheet h1 span { color: #8a8a8a; font-weight: 500; }
+  .sheet .lead { margin: 0 0 6px; font-size: 17px; color: #d0d0d0; max-width: 1500px; line-height: 1.45; }
+  .sheet .rule { margin: 0 0 26px; font-size: 14px; color: #8a8a8a; }
+  .row { display: flex; gap: 26px; }
+  .cell > p { margin: 12px 2px 0; font-size: 15px; color: #cfcfcf; line-height: 1.4; width: 600px; }
+  .cell > p b { color: #fff; font-weight: 600; }
+  .cell > p i { font-style: normal; color: #8a8a8a; }
+
+  /* the original Road Mode 01 frame, native 610 x 225.4 (Figma node 1:52565) */
+  .cluster { position: relative; width: 610px; height: 225.41px; background: #000; box-shadow: inset 0 0 0 0.513px #666; border-radius: 17.971px; overflow: hidden; font-family: "Inter", sans-serif; }
+  .cluster .a { position: absolute; display: block; }
+  .cluster .t { position: absolute; margin: 0; white-space: nowrap; line-height: normal; font-weight: 500; font-size: 15.404px; letter-spacing: -0.7702px; }
+  .o-air { left: 16.49px; top: 7.49px; }
+  .o-clock { left: 594.49px; top: 7.69px; transform: translateX(-100%); }
+  .o-speed { left: calc(50% - 0.23px); top: 54.49px; width: 115.53px; transform: translateX(calc(-50% - 2.87px)); text-align: center; font-weight: 700 !important; font-size: 71.793px !important; letter-spacing: -5.7434px !important; }
+  .o-unit { left: 293.01px; top: 126.9px; font-size: 7.189px !important; letter-spacing: -0.3594px !important; }
+  .o-rpm { left: 360.49px; top: 152.49px; font-size: 5.591px !important; letter-spacing: -0.2796px !important; }
+  .o-mode { left: 50%; top: 162.83px; transform: translateX(calc(-50% - 0.44px)); font-weight: 700 !important; font-size: 17.406px !important; letter-spacing: -0.8703px !important; }
+  .o-gear { left: 486.55px; top: 55.49px; transform: translateX(calc(-50% - 2.87px)); font-weight: 300 !important; font-size: 71.793px !important; letter-spacing: -5.7434px !important; }
+  .o-gearlabel { left: 477.86px; top: 128.91px; font-size: 7.189px !important; letter-spacing: -0.3594px !important; }
+  .fuel { position: absolute; left: 256px; top: 198.49px; width: 94px; height: 17px; }
+  .fuel img { position: absolute; left: 0; top: 0; }
+  .fuel i { position: absolute; top: 0; width: 8px; height: 16px; background: #3F3F3F; }
+  .fuel i.on { background: linear-gradient(to right, #630102, #C90203); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// Fonts (bundled Inter, as in the simulator)
+const ff = document.createElement("style");
+ff.textContent = [300, 500, 600, 700].map((w) => `@font-face{font-family:"Inter";font-weight:${w};src:url(${F[w]}) format("woff2")}`).join("");
+document.head.appendChild(ff);
+
+// Arc band (Figma): centre (96, 95.15) in the 190 x 144 box, 236.5 deg + 247 deg sweep, scale 0 to 16,000 rpm.
+const BAND = { start: 236.5, sweep: 247, at: "50.53% 66.08%" };
+const RPM_MAX = 16000;
+const tipDeg = (rpm) => BAND.start + BAND.sweep * Math.min(1, rpm / RPM_MAX);
+function mask(rpm) {
+  if (rpm <= 0) return "mask-image:linear-gradient(transparent,transparent)";
+  const end = 10.5 + BAND.sweep * Math.min(1, rpm / RPM_MAX);
+  const g = `conic-gradient(from ${BAND.start - 10.5}deg at ${BAND.at}, #000 ${end}deg, transparent ${end + 0.3}deg)`;
+  return `mask-image:${g};-webkit-mask-image:${g}`;
+}
+
+// Dashed ring, measured from the Figma path: centre (94.87, 94.65), radius 94.23, 39 dashes every 6.43 deg from
+// 237.77 deg, each 3.2 deg long, about 1 px thick, red #C90203.
+const RC = { x: 94.87, y: 94.65 }, R = 94.23, P = 6.43, L = 3.2, A0 = 237.77, N = 39;
+const RED = "#C90203", GREEN = "#3BE05A", WHITE = "#FFFFFF";
+const pt = (a, r = R) => { const t = (a * Math.PI) / 180; return [RC.x + r * Math.sin(t), RC.y - r * Math.cos(t)]; };
+const arc = (a0, a1, r = R) => { const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+const dashAngles = (off = 0) => Array.from({ length: N + 1 }, (_, k) => A0 + k * P + off).filter((a) => a >= BAND.start - 1 && a <= BAND.start + BAND.sweep - L);
+const line = (x0, y0, x1, y1, c, w = 1, o = 1, cap = "butt") => `<line x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="${cap}"/>`;
+const dash = (a, c = RED, o = 1, r = R, w = 1, len = L) => `<path d="${arc(a, a + len, r)}" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" fill="none"/>`;
+
+// The five interactions. Each returns SVG for the ring box (190 x 144), given rpm and whether the shift cue is on.
+const CONCEPTS = [
+  {
+    key: "follow",
+    name: "Follow",
+    lead: "The dashes alongside the filled bar close their gaps and join into one solid line, so the ring traces the bar like a shadow. Ahead of the bar the ring stays dashed and quiet.",
+    rule: "Behind the tip: solid line in the bar colour. At the tip: the next dash stretches. Ahead: original dashes, dimmed.",
+    ring(rpm, shift) {
+      const tip = rpm > 0 ? tipDeg(rpm) : -1;
+      const c = shift ? GREEN : RED;
+      let s = "";
+      if (tip > 0) s += `<path d="${arc(BAND.start, tip)}" stroke="${c}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+      for (const a of dashAngles()) {
+        if (a + L <= tip) continue;
+        const near = tip > 0 && a < tip + P ? 1 : 0;
+        s += near ? dash(a, c, 1, R, 1.4, Math.max(L, Math.min(P, a + P - tip + L))) : dash(a, RED, tip > 0 ? 0.45 : 1);
+      }
+      return s;
+    },
+  },
+  {
+    key: "flow",
+    name: "Flow",
+    lead: "The whole dashed ring turns clockwise like a spinning wheel. Its speed follows the rpm: still at idle, a slow drift when pulling, a fast spin near the shift point. Each dash leaves a short trail that grows with speed.",
+    rule: "Rotation speed = rpm. Trail length = rpm (drawn here as streaks). At the shift point the ring turns green.",
+    ring(rpm, shift) {
+      const f = Math.min(1, rpm / RPM_MAX);
+      const c = shift ? GREEN : RED;
+      const trail = Math.min(P - L - 0.4, f * P * 0.9);
+      let s = "<defs>";
+      let body = "";
+      dashAngles(f * 2.2).forEach((a, i) => {
+        if (trail > 0.2) {
+          const id = `tr${i}`;
+          const [x0, y0] = pt(a - trail), [x1, y1] = pt(a);
+          s += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"><stop stop-color="${c}" stop-opacity="0"/><stop offset="1" stop-color="${c}" stop-opacity="0.75"/></linearGradient>`;
+          body += `<path d="${arc(a - trail, a)}" stroke="url(#${id})" stroke-width="1.3" fill="none"/>`;
+        }
+        body += dash(a, c, 1, R, shift ? 1.4 : 1);
+      });
+      return s + "</defs>" + body;
+    },
+  },
+  {
+    key: "tangent",
+    name: "Tangent",
+    lead: "At the tip of the bar, one dash leaves the ring and becomes a tangent line that touches the ring and points the way the revs are heading, like a needle made from the ring. It grows longer as the rpm climbs. Dashes the bar has passed fade back.",
+    rule: "Tangent at the tip: length grows with rpm, white while pulling, green at the shift point. Passed dashes: 30 %. Ahead: original.",
+    ring(rpm, shift) {
+      let s = "";
+      const tip = rpm > 0 ? tipDeg(rpm) : -1;
+      for (const a of dashAngles()) {
+        if (tip > 0 && Math.abs(a + L / 2 - tip) < P / 2) continue; // this dash has become the tangent
+        s += dash(a, RED, tip > 0 && a < tip ? 0.3 : 1);
+      }
+      if (tip > 0) {
+        const f = Math.min(1, rpm / RPM_MAX);
+        const c = shift ? GREEN : WHITE;
+        const [px, py] = pt(tip);
+        const t = (tip * Math.PI) / 180;
+        const dx = Math.cos(t), dy = Math.sin(t); // clockwise tangent direction
+        const fwd = 8 + 26 * f, back = 4 + 6 * f;
+        s += line(px - dx * back, py - dy * back, px + dx * fwd, py + dy * fwd, c, shift ? 2 : 1.6, 1, "round");
+        s += `<circle cx="${px}" cy="${py}" r="${shift ? 2.2 : 1.7}" fill="${c}"/>`;
+      }
+      return s;
+    },
+  },
+  {
+    key: "wave",
+    name: "Bow wave",
+    lead: "The dashes just ahead of the bar lift outward, like a wave pushed in front of a boat. The wave travels with the tip and grows taller with the rpm; behind it the dashes settle back onto the ring.",
+    rule: "Lift = 3 to 16 px, peak 7 deg ahead of the tip, about 4 dashes wide. Dashes in the wave brighten. Green wave at the shift point.",
+    ring(rpm, shift) {
+      const tip = rpm > 0 ? tipDeg(rpm) : -1;
+      const f = Math.min(1, rpm / RPM_MAX);
+      const amp = 3 + 13 * f;
+      let s = "";
+      for (const a of dashAngles()) {
+        const k = tip > 0 ? Math.exp(-(((a + L / 2 - (tip + 7)) / 10) ** 2)) : 0;
+        const r = R + amp * k;
+        const c = shift && k > 0.08 ? GREEN : RED;
+        const o = tip > 0 ? (a < tip ? 0.45 : 0.6 + 0.4 * k) : 1;
+        s += dash(a, shift && k > 0.08 ? GREEN : k > 0.08 ? "#FF3B30" : RED, k > 0.08 ? 1 : o, r, 1 + 0.9 * k);
+      }
+      return s;
+    },
+  },
+  {
+    key: "ticks",
+    name: "Tick turn",
+    lead: "As the bar passes each dash, the dash turns 90 degrees from lying along the ring to pointing at the centre. The ring becomes a rev scale behind the bar, so the filled part reads like a gauge and the tip like its needle.",
+    rule: "Passed dashes: radial ticks in the bar colour, slightly longer as the rpm rises. The dash at the tip is caught half-turned. Ahead: original dashes.",
+    ring(rpm, shift) {
+      const tip = rpm > 0 ? tipDeg(rpm) : -1;
+      const f = Math.min(1, rpm / RPM_MAX);
+      const c = shift ? GREEN : RED;
+      let s = "";
+      for (const a of dashAngles()) {
+        const m = a + L / 2; // dash centre
+        // turn: 1 once the tip is past the dash, easing in over one period before it
+        const turn = tip > 0 ? Math.min(1, Math.max(0, (tip - m) / P + 0.5)) : 0;
+        if (turn === 0) { s += dash(a, RED); continue; }
+        const len = 5.3 + 2.5 * f * turn;
+        const [cx, cy] = pt(m);
+        const t = (m * Math.PI) / 180;
+        const tang = [Math.cos(t), Math.sin(t)], rad = [Math.sin(t), -Math.cos(t)];
+        const th = (turn * Math.PI) / 2;
+        const dir = [tang[0] * Math.cos(th) + rad[0] * Math.sin(th), tang[1] * Math.cos(th) + rad[1] * Math.sin(th)];
+        s += line(cx - (dir[0] * len) / 2, cy - (dir[1] * len) / 2, cx + (dir[0] * len) / 2, cy + (dir[1] * len) / 2, c, 1.2, 1);
+      }
+      return s;
+    },
+  },
+];
+
+// Frames: engine running at standstill, pulling in 2nd, near the shift point, at the shift point.
+// Speeds come from the simulator's V4 S gearing for 2nd gear. The shift rpm is a placeholder until the research lands.
+const FRAMES = [
+  { rpm: 0, speed: 0, gear: 1, title: "1  Engine running, standing still", note: "Bar empty at idle. Ring at rest, as in the Figma frame." },
+  { rpm: 6000, speed: 85, gear: 2, title: "2  Throttle open, 6,000 rpm", note: "Bar and speed rise together." },
+  { rpm: 11500, speed: 163, gear: 2, title: "3  Close to the shift point, 11,500 rpm", note: "The ring builds toward the shift." },
+  { rpm: 13500, speed: 192, gear: 2, shift: true, title: "4  Shift point: the bar turns green", note: "13,500 rpm in 1st to 5th, the V4 S shift cue (research). 6th has no upshift." },
+];
+
+const TEMP_X = [0.256734, 9.49892, 18.7392, 27.9833, 37.2255];
+function cluster(fr, concept) {
+  const box = "left:305.66px;top:7.49px;width:189.78px;height:143.7px;transform:translateX(-50%)";
+  const segs = Array.from({ length: 8 }, (_, i) => `<i class="${i < 5 ? "on" : ""}" style="left:${23 + i * 9}px"></i>`).join("");
+  const temp = TEMP_X.map((x, i) => `<rect x="${x}" y="4.07" width="7.70202" height="1" fill="${i === 0 ? "#C40000" : i === 4 ? "#007BFF" : "#3F3F3F"}"/>`).join("")
+    + `<rect x="0.256734" y="16.26" width="44.67" height="1.12" fill="#3F3F3F"/>`
+    + TEMP_X.map((x, i) => `<rect x="${x}" y="5.90127" width="7.70202" height="8.72896" fill="${i < 3 ? "url(#tf)" : "#3F3F3F"}"/>`).join("");
+  return `<div class="cluster">
+    <p class="t o-air">Air 24C</p><p class="t o-clock">09:16 A.M.</p>
+    <img class="a" src="${A.scrollL}" style="left:9.07px;top:98.57px;width:11.34px;height:27.5px">
+    <img class="a" src="${A.track}" style="${box}">
+    <img class="a" src="${fr.shift ? A.green : A.fill}" style="${box};${mask(fr.rpm)}">
+    <svg class="a" viewBox="0 0 190 144" style="${box};overflow:visible">${concept.ring(fr.rpm, !!fr.shift)}</svg>
+    <p class="t o-speed">${fr.speed}</p><p class="t o-unit">KM/HR</p>
+    <img class="a" src="${A.arrows}" style="left:276.58px;top:141.8px;width:56.99px;height:17.43px">
+    <p class="t o-rpm">RPM x 1000</p><p class="t o-mode">ROAD</p>
+    <p class="t o-gear">${fr.gear}</p><p class="t o-gearlabel">GEAR</p>
+    <img class="a" src="${A.scrollR}" style="left:589.28px;top:96.48px;width:11.34px;height:32.65px">
+    <img class="a" src="${A.drl}" style="left:17px;top:197px;width:39.75px;height:19px">
+    <div class="fuel"><img src="${A.pump}" style="width:94px;height:17px">${segs}</div>
+    <svg class="a" viewBox="0 0 68 17" style="left:526.73px;top:197.68px;width:67.45px;height:16.95px;overflow:visible"><defs><linearGradient id="tf"><stop stop-color="#630102"/><stop offset="1" stop-color="#C90203"/></linearGradient></defs>${temp}</svg>
+  </div>`;
+}
+
+const root = document.getElementById("root");
+CONCEPTS.forEach((c, i) => {
+  root.insertAdjacentHTML("beforeend", `<section class="sheet" id="${c.key}">
+    <h1>Interaction ${i + 1}: ${c.name} <span>· Road Mode 01, dashed ring</span></h1>
+    <p class="lead">${c.lead}</p>
+    <p class="rule">${c.rule}</p>
+    <div class="row">${FRAMES.map((fr) => `<div class="cell">${cluster(fr, c)}<p><b>${fr.title}</b><br><i>${fr.note}</i></p></div>`).join("")}</div>
+  </section>`);
+});
+</script>
+</body>
+</html>
