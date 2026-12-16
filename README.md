@@ -113,3 +113,20 @@ Sukhman asked for K's minimal decisions in the Road cluster. Departures from the
 - **Mode and status on one line under the dial:** "ROAD · Systems OK · Ride safe" (option chosen by Sukhman); an active warning takes the status place in its colour with its icon ("ROAD · Rear ABS · Inactive"), the mode stays. A new red warning flashes its text for 10 s. The left message block is empty while riding; menus and views still open there.
 - **Room for the line:** it sits below the arc's ends (top 185 px) so a long warning cannot touch them; the bottom row (tell-tales, fuel, temperature bar) moved down 6 px; the turn arrows moved up into the gap between the arc's ends (top 163 px).
 - Checked (scripted ride, Chromium): warm engine, full throttle in 1st, Road mode: grey, amber for about 0.58 s, green for about 0.39 s, then red. Oil pressure (red), Rear ABS, ice, lamp check, indicators, views, mode list, rider aids: no page errors. Not checked: real screen, sunlight, sound.
+
+## Original Road Mode 01 as a working prototype (Sukhman, Dec 2026)
+Sukhman: "make a simulator of this very interface, exactly as the design I created." The page (`index.html`) now shows the original Figma frame (node 1:52565), live from the keyboard. The refined version (rounds 1 to 4 plus the K decisions) stays in the code: `?design=refined`, or its previews `?preview=r-...`.
+- Code: `src/OriginalCluster.tsx` and `src/original.css`, the Stage 1 layout taken from the frame (every position, size, font and colour), driven by the same bike logic and sound as before.
+- Opens on the frame exactly as drawn (56 km/h, gear 3, Rear ABS Inactive, lamps lit). From the first ignition press it is live: messages and lamps show only on their event (Sukhman's choice). `?state=figma` freezes the drawn frame.
+- Checked against `reference/figma-road-mode-01.png` at native size: the shapes match, and what remains is edge anti-aliasing (verified by pixel difference).
+
+Departures from the raw export, each needed to make the frame work (verified unless marked):
+- Arc fill: the red band is revealed by a wedge that opens 10.5 deg before the band's start, because the band's first end is cut level, not along a radius. Without it a grey corner showed where the frame is red. The scale is 0 to 16,000 rpm.
+- Temperature gauge: the frame has a 1 px cap over each bar (red, grey, grey, grey, blue) and a 1 px line under all five. The SVG export lost them, so they are redrawn from the reference render. The five bars fill with the fuel bars' red gradient as the coolant warms (50, 65, 80, 95 and 110 C, inferred), so they are empty with a cold engine, as drawn.
+- The temperature bars and the coolant icon are split: the bars are a gauge and always show, while the coolant icon is a lamp.
+- Fuel: the eight segments follow the fuel level; filled ones keep the frame's red gradient.
+- Turn arrows: the grey arrows are the frame's unlit indicators, and the lit side blinks green over them.
+- Neutral shows a green "N" (case study slide 19).
+- Message block: other messages use the same icon place and the same two text lines as "Rear ABS / Inactive".
+- Lamps the frame has no place for: the engine and side stand lamps sit after the wrench on the same row, and the high beam shares the DRL slot (inferred placement).
+- Menus (riding mode list, rider aids, views) open in the left block, where messages show. Start-up uses the Ducati logo screen, as before.

@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RoadCluster } from "./RoadCluster";
+import { OriginalCluster, ORIGINAL_DRAWN } from "./OriginalCluster";
 import { useCluster } from "./useCluster";
 import { PREVIEWS } from "./previews";
 
@@ -66,12 +67,20 @@ const KEY_GROUPS: { title: string; keys: { keys: string[]; action: string }[] }[
 ];
 
 export default function App() {
-  // ?preview=<name> shows a static design state (see previews.ts); ?state=figma is the Figma frame itself.
+  // The page shows Sukhman's original Road Mode 01 exactly as designed (OriginalCluster). The refined version stays
+  // in the code: ?design=refined, or a refined preview (?preview=r-...; see previews.ts). ?state=figma freezes the
+  // original on the Figma frame values.
   const q = new URLSearchParams(window.location.search);
-  const preview = q.get("state") === "figma" ? "figma" : q.get("preview");
-  const frozen = preview !== null && preview in PREVIEWS;
+  const figma = q.get("state") === "figma";
+  const preview = q.get("preview");
+  const refined = q.get("design") === "refined" || (preview !== null && preview in PREVIEWS);
+  const frozen = figma || (refined && preview !== null && preview in PREVIEWS);
   const live = useCluster(frozen);
-  const state = frozen ? PREVIEWS[preview!] : live.state;
+  // Start as drawn (Sukhman): until the ignition is first switched on, the original shows the Figma frame itself.
+  const started = useRef(false);
+  if (live.state.screen.kind !== "off") started.current = true;
+  const state = figma ? ORIGINAL_DRAWN : frozen ? PREVIEWS[preview!] : !refined && !started.current ? ORIGINAL_DRAWN : live.state;
+  const Cluster = refined ? RoadCluster : OriginalCluster;
   const scale = useFitScale(2.4);
   return (
     <main className="stage">
@@ -81,7 +90,7 @@ export default function App() {
       </header>
       <div className="cluster-frame" style={{ width: NATIVE_W * scale, height: NATIVE_H * scale }}>
         <div style={{ transform: `scale(${scale})`, transformOrigin: "top left" }}>
-          <RoadCluster state={state} />
+          <Cluster state={state} />
         </div>
       </div>
       {!frozen && live.steps && (

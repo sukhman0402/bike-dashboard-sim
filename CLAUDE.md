@@ -9,7 +9,8 @@ Read this first in every session. Keep it short and current.
 - Related site: https://bike-dashboard-research.vercel.app/ (survey analysis; separate repo). Do not link this project to the portfolio yet.
 
 ## Status (update when it changes)
-- ROAD MODE 01 + K DECISIONS (Sukhman, Dec 2026, awaiting review): the Road cluster takes K's minimal decisions: no rpm numerals, whole-arc shift cue (grey, amber get ready, green shift, red limiter), and one line under the dial "ROAD · Systems OK · Ride safe" where warnings replace the status. Logged in `README.md`. Preview: https://claude.ai/artifact/PMFPNCMZHqWm5hsU4q4ahN
+- ORIGINAL ROAD MODE 01 PROTOTYPE (Sukhman, Dec 2026, awaiting review): the Road Cluster link now shows Sukhman's original Figma frame exactly as designed, live from the keyboard (`src/OriginalCluster.tsx`, `src/original.css`). It opens on the drawn frame, then messages and lamps show only on their event. Do not change its design elements. Departures logged in `README.md`. The refined version below stays in the code at `?design=refined`.
+- ROAD MODE 01 + K DECISIONS (Sukhman, Dec 2026, now only at `?design=refined`): the Road cluster takes K's minimal decisions: no rpm numerals, whole-arc shift cue (grey, amber get ready, green shift, red limiter), and one line under the dial "ROAD · Systems OK · Ride safe" where warnings replace the status. Logged in `README.md`. Preview: https://claude.ai/artifact/PMFPNCMZHqWm5hsU4q4ahN
 - RECOVERY (Dec 2026): uncommitted work was lost with a cloud container. Sound, side stand rule, neutral revving, larger dial and K were rebuilt from the conversation and the live previews; the rebuilt output matched the published files byte for byte. NOT recovered: the research report and notes (`reports/`, `research_notes/`) and the design studies (`design/`). Commit often: Claude never commits (rule 8), so anything not pushed by Sukhman can be lost.
 - K (design "Column") has its own simulator, `k.html` (`src/k/`), live at https://claude.ai/artifact/7ZxiM3CWGDvaorRD4pqsq7. Roadmap (Sukhman): 1 functional K (built); 2 design changes to K (rounds 1 and 2 done, `plans/pending/k-stage-2-design-changes.md`); 3 K in the Panigale V4 S; 4 view and camera angle, then a website; 5 environment (scoped only after the view is decided). Do not build ahead of the current step.
 - Stage 3 (engine sound) APPROVED: generated Twin Pulse sound, starter, quickshift, limiter, overrun, indicator tick, wind; starts at ignition, V mutes (`src/engineSound.ts`, plan archived `plans/archive/stage-3-engine-sound.md`). Also: side stand lifts by itself on start (no L key), neutral revving, larger dial for the 6.9 in screen.
@@ -39,7 +40,8 @@ Read this first in every session. Keep it short and current.
 - `src/useCluster.ts` : keyboard map (spec section 7) and the frame loop
 - `src/vehicleModel.ts` : engine and gearbox model (real V4 S gearing and torque, fitted drag; no imports so it runs headless)
 - `src/bikeState.ts` : ignition, start rules, switches, dash menus, trip, fuel, temperatures, messages; `toCluster` turns it into `ClusterState`
-- `src/RoadCluster.tsx` : absolutely positioned Figma elements; text comes from `ClusterState`
+- `src/OriginalCluster.tsx`, `src/original.css` : the original Figma frame made live (the page default)
+- `src/RoadCluster.tsx` : the refined cluster (`?design=refined`); text comes from `ClusterState`
 - `src/clusterState.ts` : `ClusterState` type and `FIGMA_DEFAULT` (56 km/h, gear 3, 09:16 A.M., 24 C)
 - `src/cluster.css`, `src/index.css` : styles
 - `src/assets/cluster/` : SVG/PNG exported from Figma

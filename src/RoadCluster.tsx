@@ -194,7 +194,7 @@ function StatusLine({ state, showStatus }: { state: ClusterState; showStatus: bo
   );
 }
 
-function ParamPanel({ state }: { state: ClusterState }) {
+export function ParamPanel({ state }: { state: ClusterState }) {
   const s = state.screen.kind === "params" ? state.screen : null;
   return (
     <div className="panel" style={{ left: 28, top: 51 }}>
@@ -212,7 +212,7 @@ function ParamPanel({ state }: { state: ClusterState }) {
   );
 }
 
-function ModePanel({ state }: { state: ClusterState }) {
+export function ModePanel({ state }: { state: ClusterState }) {
   const selected = state.screen.kind === "modes" ? state.screen.selected : 0;
   return (
     <div className="panel" style={{ left: 28, top: 51 }}>
@@ -239,7 +239,7 @@ function viewRows(state: ClusterState, view: number): [string, string, string][]
     default: return [["Route", "None", ""], ["Phone", "Not paired", ""]];
   }
 }
-function ViewsPanel({ state, view }: { state: ClusterState; view: number }) {
+export function ViewsPanel({ state, view }: { state: ClusterState; view: number }) {
   return (
     <div className="views" style={{ left: 30, top: 58 }}>
       <p className="v-title">{VIEWS[view]}</p>

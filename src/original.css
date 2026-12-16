@@ -1,0 +1,51 @@
+/* Original Road Mode 01, exactly as the Figma frame (node 1:52565, native 610 x 225.4 px). Values are the Stage 1
+   layout taken from the frame; cluster.css holds the refined version, so every rule here is scoped to .orig. */
+.cluster.orig .t {
+  font-size: 15.404px;
+  letter-spacing: -0.7702px;
+}
+.cluster.orig .o-air { left: 16.49px; top: 7.49px; }
+.cluster.orig .o-clock { left: 594.49px; top: 7.69px; transform: translateX(-100%); text-align: right; }
+
+.cluster.orig .o-msg1 { left: 84.49px; top: 95px; font-size: 18.371px; letter-spacing: -0.9185px; }
+.cluster.orig .o-msg2 { left: 82.49px; top: 115px; font-size: 18.371px; letter-spacing: -0.9185px; }
+
+.cluster.orig .o-speed {
+  left: calc(50% - 0.23px);
+  top: 54.49px;
+  width: 115.53px;
+  height: 72.4px;
+  /* CSS adds the (negative) letter-spacing after the last glyph too, which pushes centred text right; Figma does not */
+  transform: translateX(calc(-50% - 2.87px));
+  text-align: center;
+  font-weight: 700;
+  font-size: 71.793px;
+  letter-spacing: -5.7434px;
+}
+.cluster.orig .o-unit { left: 293.01px; top: 126.9px; font-size: 7.189px; letter-spacing: -0.3594px; }
+.cluster.orig .o-rpm { left: 360.49px; top: 152.49px; font-size: 5.591px; letter-spacing: -0.2796px; }
+.cluster.orig .o-mode {
+  left: 50%;
+  top: 162.83px;
+  transform: translateX(calc(-50% - 0.44px));
+  font-weight: 700;
+  font-size: 17.406px;
+  letter-spacing: -0.8703px;
+}
+/* Centred on the middle of Figma's "3" (x 486.55) so "N" and other glyphs stay over the GEAR label */
+.cluster.orig .o-gear {
+  left: 486.55px;
+  top: 55.49px;
+  transform: translateX(calc(-50% - 2.87px));
+  font-weight: 300;
+  font-size: 71.793px;
+  letter-spacing: -5.7434px;
+}
+.cluster.orig .o-gearlabel { left: 477.86px; top: 128.91px; font-size: 7.189px; letter-spacing: -0.3594px; }
+
+/* Fuel: the Figma pump and eight segments (left 256 = the frame's centre 303 minus half of 94). Filled segments keep
+   the frame's red gradient. */
+.cluster.orig .o-fuel { position: absolute; left: 256px; top: 198.49px; width: 94px; height: 17px; }
+.cluster.orig .o-fuel img { position: absolute; left: 0; top: 0; display: block; }
+.cluster.orig .o-fuel .seg { position: absolute; top: 0; width: 8px; height: 16px; background: #3F3F3F; }
+.cluster.orig .o-fuel .seg.on { background: linear-gradient(to right, #630102, #C90203); }
