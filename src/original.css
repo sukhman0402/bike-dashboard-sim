@@ -49,3 +49,8 @@
 .cluster.orig .o-fuel img { position: absolute; left: 0; top: 0; display: block; }
 .cluster.orig .o-fuel .seg { position: absolute; top: 0; width: 8px; height: 16px; background: #3F3F3F; }
 .cluster.orig .o-fuel .seg.on { background: linear-gradient(to right, #630102, #C90203); }
+
+/* Rev bar on the limiter: a gentle pulse, 0.45 s each way (about 1.1 pulses a second). */
+.cluster.orig .o-limit { animation: o-limit 0.45s ease-in-out infinite alternate; }
+@keyframes o-limit { from { opacity: 1; } to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .cluster.orig .o-limit { animation: none; } }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { RoadCluster } from "./RoadCluster";
 import { OriginalCluster, ORIGINAL_DRAWN } from "./OriginalCluster";
 import { useCluster } from "./useCluster";
+import { BIKE_START } from "./bikeState";
 import { PREVIEWS } from "./previews";
 
 const NATIVE_W = 610;
@@ -66,6 +67,8 @@ const KEY_GROUPS: { title: string; keys: { keys: string[]; action: string }[] }[
   },
 ];
 
+const WARM_START = { ...BIKE_START, coolantC: 90 };
+
 export default function App() {
   // The page shows Sukhman's original Road Mode 01 exactly as designed (OriginalCluster). The refined version stays
   // in the code: ?design=refined, or a refined preview (?preview=r-...; see previews.ts). ?state=figma freezes the
@@ -75,7 +78,9 @@ export default function App() {
   const preview = q.get("preview");
   const refined = q.get("design") === "refined" || (preview !== null && preview in PREVIEWS);
   const frozen = figma || (refined && preview !== null && preview in PREVIEWS);
-  const live = useCluster(frozen);
+  // The original prototype starts with a warm engine (90 C) so the green shift cue works from the first ride;
+  // a cold start held the bar red from 5,000 rpm for about a minute (Sukhman, Dec 2026). Refined keeps the cold start.
+  const live = useCluster(frozen, refined ? BIKE_START : WARM_START);
   // The live page starts with the ignition off and reads 0 once it is on (Sukhman); ?state=figma shows the drawn frame.
   const state = figma ? ORIGINAL_DRAWN : frozen ? PREVIEWS[preview!] : live.state;
   const scale = useFitScale(2.4);

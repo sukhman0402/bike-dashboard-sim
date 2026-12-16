@@ -1,4 +1,4 @@
-import { IDLE_RPM } from "./vehicleModel";
+import { IDLE_RPM, SHIFT_RPM } from "./vehicleModel";
 import { FIGMA_DEFAULT, RPM_MAX, type ClusterState, type DashMessage, type Lamp, type LampId } from "./clusterState";
 import { ModePanel, ParamPanel, ViewsPanel } from "./RoadCluster";
 import "./cluster.css";
@@ -142,7 +142,10 @@ export function OriginalCluster({ state, asDrawn }: { state: ClusterState; asDra
   const turnLit = (on: boolean) => (test || (on && state.blink) ? 1 : 0);
   const fuelSegs = Math.min(8, Math.max(0, Math.round((state.fuelL / 17) * 8)));
   const barRpm = state.rpm >= BAR_FROM_RPM ? state.rpm : 0;
-  const green = state.shift === "shift";
+  // Green holds from the shift point through the limiter until the rider shifts up (Sukhman, Dec 2026: green lasted
+  // only 0.4 s in 1st). shiftFrom equals SHIFT_RPM only while an upshift is possible (warm engine, 1st to 5th), so
+  // red still shows at the limiter in 6th and at a cold-engine limit.
+  const green = state.shift === "shift" || (state.shift === "limiter" && state.shiftFrom === SHIFT_RPM);
   const tempSegs = test ? 5 : TEMP_STEPS.filter((t) => state.coolantC >= t).length;
 
   return (
@@ -168,7 +171,9 @@ export function OriginalCluster({ state, asDrawn }: { state: ClusterState; asDra
       {/* centre: RPM arc (the red band follows rpm, green at the shift point), the bow-wave ring, speed, unit, turn
           arrows, mode */}
       <img className="a" src={arcTrack} alt="" style={ARC_BOX} />
-      <img className="a" src={green ? arcFillGreen : arcFill} alt="" style={{ ...ARC_BOX, ...arcMask(barRpm) }} />
+      {/* On the limiter the bar pulses gently (about once a second, under the 3 flashes a second safety limit; none with
+          reduced motion) while the revs bounce on the cut, so the screen does not look frozen (Sukhman, Dec 2026). */}
+      <img className={`a${state.shift === "limiter" && !asDrawn ? " o-limit" : ""}`} src={green ? arcFillGreen : arcFill} alt="" style={{ ...ARC_BOX, ...arcMask(barRpm) }} />
       <BowWaveRing rpm={barRpm} shift={green} still={asDrawn} />
       <p className="t o-speed">{state.speedKmh}</p>
       <p className="t o-unit">KM/HR</p>

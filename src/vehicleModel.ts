@@ -6,7 +6,8 @@ export type PowerMode = "High" | "Medium" | "Low";
 export type Gear = number | "N";
 
 // speedKmh is the true road speed. The dash shows it 5% high (see shownKmh).
-export type Vehicle = { speedKmh: number; rpm: number; gear: Gear; throttle: number; running: boolean };
+// `cut` is true while the rev limiter has the ignition cut (it stays cut until the revs fall LIMITER_HYST_RPM).
+export type Vehicle = { speedKmh: number; rpm: number; gear: Gear; throttle: number; running: boolean; cut?: boolean };
 export type Controls = { throttle: boolean; brake: boolean; clutch: boolean };
 export type Setup = { power: PowerMode; dwc: number | "OFF" };
 
@@ -24,6 +25,9 @@ export const SHIFT_RPM = 13500;
 // Rev limiter depends on the gear: "Maximum rpm: 14500 rpm / 15000 rpm (6th gear)" [Official, Panigale V4 and
 // Streetfighter V4 S manuals, technical data].
 export const limitFor = (gear: Gear) => (gear === 6 ? 15000 : 14500);
+// How far the revs fall before the limiter lets the engine fire again [Placeholder: typical hard-cut limiters
+// bounce by 100 to 300 rpm].
+const LIMITER_HYST_RPM = 150;
 // Torque curve: 120.9 Nm at 11,250 and 158.9 kW at 13,500 (112.4 Nm) [Official]; 80% of peak at 6,000 [Official];
 // the low and top ends are [Placeholder].
 const TORQUE: [number, number][] = [
@@ -101,6 +105,7 @@ function substep(v: Vehicle, c: Controls, s: Setup, dt: number): Vehicle {
   const free = v.gear === "N" || c.clutch || !v.running;
   let rpm: number;
   let drive = 0;
+  let cut = false;
   if (free) {
     const target = !v.running ? 0 : throttle > 0.02 ? IDLE_RPM + throttle * (limitFor(v.gear) - IDLE_RPM) : IDLE_RPM;
     rpm = approach(v.rpm, target, (target > v.rpm ? 14000 : 7000) * dt);
@@ -110,7 +115,9 @@ function substep(v: Vehicle, c: Controls, s: Setup, dt: number): Vehicle {
     const s0 = CLUTCH_SLIP_RPM[s.power];
     const slip = throttle * s0 * Math.max(0, 1 - v.speedKmh / slipFadeKmh(s0));
     rpm = Math.max(IDLE_RPM, wheelRpm + slip);
-    const cut = rpm >= limitFor(gear); // limiter cuts the drive
+    // Limiter: an ignition cut that holds until the revs fall LIMITER_HYST_RPM, then fires again. The revs and the
+    // speed hover just under the limit instead of sitting dead still (Sukhman: the screen looked frozen at 172 km/h).
+    cut = rpm >= limitFor(gear) || (!!v.cut && rpm > limitFor(gear) - LIMITER_HYST_RPM);
     const engineTorque = cut ? 0 : throttle * torqueAt(rpm) * POWER_SCALE[s.power] - (1 - throttle) * (8 + 0.0015 * rpm);
     drive = (engineTorque * overall(gear) * DRIVE_EFF) / WHEEL_R;
   }
@@ -119,7 +126,7 @@ function substep(v: Vehicle, c: Controls, s: Setup, dt: number): Vehicle {
   accel = Math.min(accel, maxAccel(s.dwc));
   const speedKmh = Math.max(0, (ms + accel * dt) * 3.6);
   if (!free) rpm = Math.max(rpm, rpmFor(speedKmh, v.gear as number));
-  return { ...v, throttle, speedKmh, rpm: v.running ? Math.min(rpm, limitFor(v.gear) + 150) : rpm };
+  return { ...v, throttle, speedKmh, cut, rpm: v.running ? Math.min(rpm, limitFor(v.gear) + 150) : rpm };
 }
 
 export function step(v: Vehicle, c: Controls, s: Setup, dt: number): Vehicle {

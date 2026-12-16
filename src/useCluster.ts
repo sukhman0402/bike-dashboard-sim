@@ -24,8 +24,9 @@ export type Live = { state: ClusterState; hint: string; steps: StartStep[] | nul
 export type Sound = { muted: boolean; toggleMute: () => void };
 
 // Runs the bike from the keyboard. With `frozen` it does nothing: App then shows a static design preview
-// instead (used to compare against the Figma reference and to approve new states).
-export function useCluster(frozen: boolean): Live & Sound {
+// instead (used to compare against the Figma reference and to approve new states). `start` replaces the
+// starting bike (the original prototype starts with a warm engine).
+export function useCluster(frozen: boolean, start: Bike = BIKE_START): Live & Sound {
   // Sound starts with the ignition (a key press, which browsers require before audio can play). V mutes.
   const sound = useRef<EngineSound | null>(null);
   const mutedRef = useRef(false);
@@ -35,13 +36,13 @@ export function useCluster(frozen: boolean): Live & Sound {
     sound.current?.setMuted(mutedRef.current);
     setMuted(mutedRef.current);
   }, []);
-  const [live, setLive] = useState<Live>(() => ({ state: { ...LIVE_DEFAULT, screen: { kind: "off" } }, hint: hintFor(BIKE_START), steps: startSteps(BIKE_START) }));
+  const [live, setLive] = useState<Live>(() => ({ state: { ...LIVE_DEFAULT, screen: { kind: "off" } }, hint: hintFor(start), steps: startSteps(start) }));
 
   useEffect(() => {
     if (frozen) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const held: Held = { throttle: false, brake: false, clutch: false };
-    let b: Bike = BIKE_START;
+    let b: Bike = start;
     let shown = "";
     let last = performance.now();
     let raf = 0;

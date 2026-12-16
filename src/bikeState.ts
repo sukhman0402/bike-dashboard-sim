@@ -245,6 +245,15 @@ function currentMessage(b: Bike): DashMessage | null {
   return { ...pick.m, flashing };
 }
 
+// On the limiter the ignition cut makes the revs bounce several times a second; a real meter shows it as a shake.
+// The meter here is damped, so the bounce is added on top: up to 400 rpm, about 7 times a second [Placeholder].
+// Off with reduced motion.
+function limiterBounce(b: Bike, reducedMotion: boolean): number {
+  if (reducedMotion || b.meter !== "limiter" || !b.v.running || !b.held.throttle) return 0;
+  const phase = (b.t * 7) % 1;
+  return 400 * (phase < 0.3 ? phase / 0.3 : (1 - phase) / 0.7);
+}
+
 export function toCluster(b: Bike, clock: string, reducedMotion: boolean): ClusterState {
   const blink = reducedMotion || Math.floor(b.t / BLINK_S) % 2 === 0;
   const on = (x: boolean): Lamp | undefined => (x ? "on" : undefined);
@@ -263,7 +272,7 @@ export function toCluster(b: Bike, clock: string, reducedMotion: boolean): Clust
   return {
     ...LIVE_DEFAULT,
     speedKmh: shownKmh(b.v),
-    rpm: b.meterRpm,
+    rpm: b.meterRpm - limiterBounce(b, reducedMotion),
     gear: b.v.gear,
     clock,
     ambientTempC: Math.round(b.airC),
