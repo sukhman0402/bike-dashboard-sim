@@ -22,14 +22,12 @@
   white-space: nowrap;
   line-height: normal;
   font-weight: 500;
-  font-size: 15.404px;
+  font-size: 16.7px; /* refined: larger for the 6.9 in screen */
   letter-spacing: -0.7702px;
 }
 .cluster .t-air { left: 16.49px; top: 7.6px; } /* refined: shares the clock's top line */
 .cluster .t-clock { left: 594.49px; top: 7.6px; transform: translateX(-100%); text-align: right; }
 
-.cluster .t-msg1 { left: 84.49px; top: 95px; font-size: 18.371px; letter-spacing: -0.9185px; }
-.cluster .t-msg2 { left: 84.49px; top: 115px; /* refined: same left edge as line 1 */ font-size: 18.371px; letter-spacing: -0.9185px; }
 
 .cluster .t-speed {
   left: calc(50% - 0.23px);
@@ -43,25 +41,35 @@
   font-size: 71.793px;
   letter-spacing: -5.7434px;
 }
-.cluster .t-unit { left: 50%; top: 129.6px; transform: translateX(-50%); font-size: 9.5px; letter-spacing: 0.2px; color: #BEBEBE; } /* refined: km/h, larger, centred */
-.cluster .t-mode {
+.cluster .t-unit { left: 50%; top: 125.5px; transform: translateX(-50%); font-size: 11px; letter-spacing: 0.2px; color: #BEBEBE; } /* refined: km/h, larger, centred */
+/* Mode and status share one line under the dial (Sukhman, from design K): "ROAD · Systems OK · Ride safe", or the
+   active warning in its colour in place of the status. Below the arc's ends so a long warning cannot touch them. */
+.cluster .t-line {
   left: 50%;
-  top: 162.83px;
-  transform: translateX(calc(-50% - 0.44px));
-  font-weight: 700;
-  font-size: 17.406px;
-  letter-spacing: -0.8703px;
+  top: 185px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  letter-spacing: -0.2px;
 }
+.cluster .t-line .t-mode { font-weight: 700; font-size: 14.5px; letter-spacing: -0.5px; color: #FFFFFF; }
+.cluster .t-line .t-sep { color: #5A5A5A; font-weight: 700; }
+.cluster .t-line .t-st { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; color: #BEBEBE; }
+.cluster .t-line .t-st img { height: 12px; width: auto; }
+.cluster .t-line .t-st.amber { color: #FFBF00; }
+.cluster .t-line .t-st.red { color: #FF2A1F; }
 /* Centred on the middle of Figma's "3" (x 486.55) so "N" and other glyphs stay over the GEAR label; -2.87px as for the speed */
 .cluster .t-gear {
-  left: 486.55px;
-  top: 51.5px; /* refined: 4 px higher, more room above GEAR */
-  transform: translateX(calc(-50% - 2.87px));
+  left: 511px; /* layout re-balance for the larger dial (README) */
+  top: 62px;
+  transform: translateX(calc(-50% - 3.45px));
   font-weight: 300;
-  font-size: 71.793px;
-  letter-spacing: -5.7434px;
+  font-size: 86px;
+  letter-spacing: -6.9px;
 }
-.cluster .t-gearlabel { left: 486.55px; top: 131.6px; transform: translateX(-50%); font-size: 9.5px; letter-spacing: 0.6px; color: #BEBEBE; } /* refined: larger, centred on the gear */
+.cluster .t-gearlabel { left: 511px; top: 154px; transform: translateX(-50%); font-size: 13px; letter-spacing: 0.6px; color: #BEBEBE; } /* refined: larger, centred on the gear */
 
 /* Tell-tales stay dark until their event (functional spec section 4). Fades are under 300 ms. */
 .cluster .lamp { transition: opacity 120ms linear; }
@@ -108,14 +116,14 @@
 /* Refinements (README, departures). Warnings use amber on the existing text. */
 .cluster .warn { color: #FFBF00; }
 .cluster .hint { opacity: 0.6; }
-.cluster .fuel { position: absolute; left: 231px; top: 198.49px; width: 150px; height: 17px; }
+.cluster .fuel { position: absolute; left: 231px; top: 204.49px; /* 6 px lower for the status line */ width: 150px; height: 17px; }
 .cluster .fuel img { position: absolute; left: 0; top: 0; display: block; }
 .cluster .fuel .seg { position: absolute; top: 0; width: 8px; height: 16px; background: #3F3F3F; }
 .cluster .fuel .seg.on { background: linear-gradient(to right, #630102, #C90203); }
 .cluster .fuel .seg.low { background: #FFBF00; }
-.cluster .fuel .range { position: absolute; left: 104px; top: -1px; margin: 0; font-size: 15.404px; font-weight: 500; letter-spacing: -0.4px; white-space: nowrap; }
-.cluster .fuel .range small { font-size: 9.5px; color: #BEBEBE; margin-left: 2px; letter-spacing: 0; }
-.cluster .views { position: absolute; width: 150px; }
+.cluster .fuel .range { position: absolute; left: 104px; top: -2px; margin: 0; font-size: 16.7px; font-weight: 500; letter-spacing: -0.4px; white-space: nowrap; }
+.cluster .fuel .range small { font-size: 11px; color: #BEBEBE; margin-left: 2px; letter-spacing: 0; }
+.cluster .views { position: absolute; width: 138px; }
 .cluster .views p { margin: 0; white-space: nowrap; }
 .cluster .views .v-title { font-size: 9.5px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #BEBEBE; margin-bottom: 5px; }
 .cluster .views .v-row { display: flex; justify-content: space-between; align-items: baseline; height: 20px; }
@@ -125,9 +133,15 @@
 .cluster .views .v-dots { display: flex; gap: 5px; margin-top: 8px; }
 .cluster .views .v-dots i { width: 5px; height: 5px; border-radius: 50%; background: #3A3A3A; }
 .cluster .views .v-dots i.on { background: #FFFFFF; }
-.cluster .rpm-n { font-family: "Inter", sans-serif; font-size: 8.6px; font-weight: 700; letter-spacing: -0.2px; }
-.cluster .t-sub { color: #BEBEBE; }
-.cluster .t-status { left: 107px; top: 93px; font-size: 13.5px; letter-spacing: -0.4px; color: #FFFFFF; white-space: nowrap; }
-.cluster .t-status.t-sub { top: 110px; color: #BEBEBE; }
-.cluster .shift-arrow { left: 486.55px; width: 0; height: 0; transform: translateX(-50%); border-left: 9px solid transparent; border-right: 9px solid transparent; }
-.cluster .shift-arrow.up { top: 36px; border-bottom: 11px solid #34D14A; } /* Ducati gear-shift indication lamp is green [Official] */
+.cluster .shift-arrow { left: 511px; width: 0; height: 0; transform: translateX(-50%); border-left: 9px solid transparent; border-right: 9px solid transparent; }
+.cluster .shift-arrow.up { top: 60px; border-bottom: 11px solid #34D14A; } /* Ducati gear-shift indication lamp is green [Official] */
+/* Larger dial for the real 6.9 in screen (README): the arc, speed and km/h scale together from the arc's top centre. */
+.cluster .dial {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 610px;
+  height: 225.41px;
+  transform-origin: 306.77px 2px;
+  transform: scale(var(--dial-scale, 1.22));
+}

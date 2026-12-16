@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import {
   MODE_DEFAULTS,
   PARAMS,
@@ -23,12 +23,10 @@ import coolantOrange from "./assets/cluster/coolant.svg";
 import coolantRed from "./assets/cluster/coolant-red.svg";
 import oilCanOrange from "./assets/cluster/temperature.svg"; // the file is misnamed: it is the oil can
 import oilCanRed from "./assets/cluster/oil-can-red.svg";
-import statusOk from "./assets/cluster/status-ok.svg";
 import location from "./assets/cluster/location.svg";
 import scrollLeft from "./assets/cluster/scroll-left.svg";
 import scrollRight from "./assets/cluster/scroll-right.svg";
 import drl from "./assets/cluster/drl-a.png";
-import arrows from "./assets/cluster/arrows.png";
 import ducatiLogo from "./assets/cluster/ducati-logo.png";
 import highBeam from "./assets/cluster/high-beam.svg";
 import engine from "./assets/cluster/engine.svg";
@@ -44,10 +42,27 @@ const ARC_BOX = { left: 305.66, top: 7.49, width: 189.78, height: 143.7, transfo
 const AC = { x: 96, y: 95.15 };
 const RM = 80.62;
 const BW = 14.76;
-const RN = RM + BW / 2 + 5.5; // numeral radius, just outside the band (where the dotted ring was)
 const WAKE_MIN_RPM = 1500; // [Placeholder] just above idle
 const RT = RM - BW / 2 - 1.2; // outer edge of the tick ring, just inside the band
-const SHIFT_AMBER = "#FFBF00"; // shift zone and shift arrow [Placeholder colour, same amber as the menu highlight]
+const SHIFT_AMBER = "#FFBF00"; // "get ready" band [Placeholder colour, same amber as the menu highlight]
+const SHIFT_GREEN = "#34D14A"; // shift now: Ducati's shift colour is green [Official]
+const LIMIT_RED = "#FF2A1F";
+const WAKE_GREY = "#D9D9D9"; // neutral wake, so colour on the arc only ever means a shift cue (from design K)
+// Shift cue (from design K, Sukhman): amber from 1,500 rpm below the shift point [Placeholder], green at the shift
+// point, red at the limiter. Amber switches off 300 rpm below where it switches on, so it cannot flicker.
+const PRE_SHIFT_RPM = 1500;
+const PRE_SHIFT_HYST = 300;
+export type Cue = "none" | "ready" | "shift" | "limiter";
+export function useShiftCue(s: ClusterState): Cue {
+  const ready = useRef(false);
+  const canShift = s.shiftFrom < s.redFrom; // false while the engine is cold or in top gear
+  const from = s.shiftFrom - PRE_SHIFT_RPM;
+  ready.current = canShift && (s.rpm >= from || (ready.current && s.rpm >= from - PRE_SHIFT_HYST));
+  if (s.shift === "limiter") return "limiter";
+  if (s.shift === "shift") return "shift";
+  return ready.current ? "ready" : "none";
+}
+const CUE_FILL: Record<Cue, string> = { none: WAKE_GREY, ready: SHIFT_AMBER, shift: SHIFT_GREEN, limiter: LIMIT_RED };
 const A0 = -120;
 const A1 = 120;
 const xy = (deg: number, r: number): [number, number] => {
@@ -61,27 +76,23 @@ const arcD = (a0: number, a1: number, r = RM) => {
 };
 const rpmDeg = (rpm: number) => A0 + (A1 - A0) * Math.min(1, Math.max(0, rpm / RPM_MAX));
 
-function RpmArc({ rpm, shift, limiter, shiftFrom, redFrom }: { rpm: number; shift: boolean; limiter: boolean; shiftFrom: number; redFrom: number }) {
+function RpmArc({ rpm, cue, shiftFrom, redFrom }: { rpm: number; cue: Cue; shiftFrom: number; redFrom: number }) {
   const end = rpmDeg(rpm);
   // The wake and pointer stay hidden at idle, so a bike standing still reads empty (Sukhman's change). The real dash
   // hides the wake below 1,000 rpm [Official]; here the cut-off sits above the 1,300 rpm idle.
   const wake = rpm >= WAKE_MIN_RPM;
-  // Wake colours: amber at the shift-up point, red at the limiter. Held steady, no blink (Sukhman's change; the Ducati
-  // wake blinks).
-  const fill = limiter ? "#FF2A1F" : shift ? SHIFT_AMBER : "url(#rpm-grad)";
+  // The whole wake takes the cue colour, held steady (Sukhman: no blink, no flicker).
+  const fill = CUE_FILL[cue];
+  const canShift = shiftFrom < redFrom;
+  const readyFrom = shiftFrom - PRE_SHIFT_RPM;
   return (
     <svg className="a" viewBox="0 0 190 144" style={{ ...ARC_BOX, overflow: "visible" }} aria-hidden="true">
-      <defs>
-        <linearGradient id="rpm-grad" gradientUnits="userSpaceOnUse" x1="177.031" y1="49.128" x2="14.9678" y2="141.164">
-          <stop stopColor="#C90203" />
-          <stop offset="1" stopColor="#630102" />
-        </linearGradient>
-      </defs>
       <path d={arcD(A0, A1)} stroke="#3F3F3F" strokeWidth={BW} strokeLinecap="round" fill="none" />
-      {/* the fill starts with the arc's round cap and ends square, so its edge reads the exact rpm and never covers a numeral */}
+      {/* the fill starts with the arc's round cap and ends square, so its edge reads the exact rpm */}
       {wake && <circle cx={xy(A0, RM)[0]} cy={xy(A0, RM)[1]} r={BW / 2} fill={fill} />}
       {wake && <path d={arcD(A0, Math.max(end, A0 + 0.01))} stroke={fill} strokeWidth={BW} strokeLinecap="butt" fill="none" />}
-      {/* divisions: equal 2,000 rpm segments, each cut lines up with its numeral (outside the arc) */}
+      {/* divisions: equal 2,000 rpm segments. No numerals (Sukhman: the numbers drew too much attention; the
+          segments and the colour cue are enough to know when to shift). */}
       {Array.from({ length: 7 }, (_, i) => {
         const a = rpmDeg((i + 1) * 2000);
         const [x0, y0] = xy(a, RM - BW / 2 - 0.5);
@@ -89,10 +100,9 @@ function RpmArc({ rpm, shift, limiter, shiftFrom, redFrom }: { rpm: number; shif
         return <line key={i} x1={x0} y1={y0} x2={x1} y2={y1} stroke="#000" strokeWidth={1.4} />;
       })}
       {/* scale ring inside the band (detail from the Ducati Scrambler dial): a fine tick every 500 rpm, a longer
-          one every 1,000, red in the red zone (15,000 to 16,000, functional spec section 8, unverified) */}
-      {/* shift bracket (amber) from the shift-up point to the engaged gear's limiter, then the red zone. Both move with
-          the gear and with engine temperature (Ducati rules, see README) */}
-      {shiftFrom < redFrom && <path d={arcD(rpmDeg(shiftFrom), rpmDeg(redFrom), RT)} stroke={SHIFT_AMBER} strokeWidth={1.3} fill="none" />}
+          one every 1,000. It shows where the cue starts: a faint amber band before the shift point, a green mark at
+          the shift point, then the red zone from the engaged gear's limiter (lower while the engine is cold). */}
+      {canShift && <path d={arcD(rpmDeg(readyFrom), rpmDeg(shiftFrom), RT)} stroke={SHIFT_AMBER} strokeWidth={1.3} strokeOpacity={0.6} fill="none" />}
       <path d={arcD(rpmDeg(redFrom), A1, RT)} stroke="#CC0000" strokeWidth={1.3} fill="none" />
       {Array.from({ length: RPM_MAX / 500 + 1 }, (_, i) => {
         const r = i * 500;
@@ -100,17 +110,14 @@ function RpmArc({ rpm, shift, limiter, shiftFrom, redFrom }: { rpm: number; shif
         const a = rpmDeg(r);
         const [x0, y0] = xy(a, RT);
         const [x1, y1] = xy(a, RT - (major ? 4.2 : 2.4));
-        const color = r >= redFrom ? "#FF2A1F" : r >= shiftFrom ? SHIFT_AMBER : major ? "#FFFFFF" : "#8C8C8C";
+        const color = r >= redFrom ? LIMIT_RED : canShift && r >= readyFrom && r < shiftFrom ? SHIFT_AMBER : major ? "#FFFFFF" : "#8C8C8C";
         return <line key={i} x1={x0} y1={y0} x2={x1} y2={y1} stroke={color} strokeWidth={major ? 0.9 : 0.6} />;
       })}
-      {Array.from({ length: 9 }, (_, i) => {
-        const [x, y] = xy(rpmDeg(i * 2000), RN);
-        return (
-          <text key={i} x={x} y={y} className="rpm-n" fill="#FFFFFF" textAnchor="middle" dominantBaseline="central">
-            {i * 2}
-          </text>
-        );
-      })}
+      {canShift && (() => {
+        const [x0, y0] = xy(rpmDeg(shiftFrom), RT + 0.6);
+        const [x1, y1] = xy(rpmDeg(shiftFrom), RT - 5.2);
+        return <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={SHIFT_GREEN} strokeWidth={1.8} strokeLinecap="round" />;
+      })()}
       {/* pointer at the end of the wake (official: pointer plus filled wake), across the band and the scale ring */}
       {wake && (() => {
         const [x0, y0] = xy(end, RT - 4.2);
@@ -126,19 +133,21 @@ type Box = { left: number; top: number; width: number; height: number };
 // Tell-tales. Positions are from the Figma frame; the three marked isNew have no Figma position, so
 // they sit in free space (placeholder, for approval). Colours: functional spec section 4.
 const LAMPS: { id: LampId; src: string; box: Box }[] = [
-  // Refined: one centre line (y 206) and an even 28 px pitch. The Figma icons sat on slightly different lines and gaps.
-  { id: "fault", src: warning, box: { left: 80, top: 197.28, width: 24.02, height: 17.44 } },
-  { id: "abs", src: abs, box: { left: 108, top: 197.28, width: 24.02, height: 17.44 } },
-  { id: "service", src: wrench, box: { left: 136.5, top: 196.5, width: 23, height: 19 } },
-  { id: "mil", src: engine, box: { left: 164, top: 197, width: 24, height: 18 } }, // isNew
-  { id: "sidestand", src: sideStand, box: { left: 193, top: 197, width: 22, height: 18 } }, // isNew
-  { id: "oil", src: oilCanRed, box: { left: 492.49, top: 203.33, width: 25.58, height: 11.37 } },
-  { id: "coolant", src: coolantRed, box: { left: 526.73, top: 197.68, width: 67.45, height: 16.95 } },
+  // Refined: one centre line (y 212, moved down 6 px to make room for the status line) and an even 28 px pitch. The Figma icons sat on slightly different lines and gaps.
+  { id: "fault", src: warning, box: { left: 80, top: 203.28, width: 24.02, height: 17.44 } },
+  { id: "abs", src: abs, box: { left: 108, top: 203.28, width: 24.02, height: 17.44 } },
+  { id: "service", src: wrench, box: { left: 136.5, top: 202.5, width: 23, height: 19 } },
+  { id: "mil", src: engine, box: { left: 164, top: 203.0, width: 24, height: 18 } }, // isNew
+  { id: "sidestand", src: sideStand, box: { left: 193, top: 203.0, width: 22, height: 18 } }, // isNew
+  { id: "oil", src: oilCanRed, box: { left: 492.49, top: 209.33, width: 25.58, height: 11.37 } },
+  { id: "coolant", src: coolantRed, box: { left: 526.73, top: 203.68, width: 67.45, height: 16.95 } },
 ];
 
-const STATUS_OK: { title: string; subtitle?: string } = { title: "Systems OK", subtitle: "Ride safe" }; // Sukhman picked option B
+const STATUS_OK = "Systems OK · Ride safe"; // wording approved earlier (option B); now on the mode line (Sukhman)
 
 const MESSAGE_ICON: Record<DashMessage["icon"], string> = { abs, warning, service: wrench, ice: snowflake, fuel: fuelPumpAmber };
+// The Figma frame draws both turn arrows in grey for placement (demo).
+const DEMO_ARROW: CSSProperties = { background: "#5a5a5a", opacity: 1 };
 
 // Riding mode name background colours (the manual gives each mode its own colour but not the value).
 // Placeholder. ROAD stays plain white text as in the Figma frame.
@@ -162,22 +171,33 @@ function lampOpacity(value: Lamp | undefined, blink: boolean, test: boolean) {
   return 0;
 }
 
-function Message({ m, blink }: { m: DashMessage; blink: boolean }) {
-  const icon = m.icon === "warning" && m.severity === "red" ? warningRed : MESSAGE_ICON[m.icon];
-  const hidden = m.flashing && !blink;
+// One line under the dial (Sukhman, from design K): the riding mode, then the status. With no issue it reads
+// "ROAD · Systems OK · Ride safe" in quiet grey; an active warning takes the status place in its colour, with its
+// icon, and the mode stays. A new red warning flashes (its text and icon only) for its first 10 s.
+function StatusLine({ state, showStatus }: { state: ClusterState; showStatus: boolean }) {
+  const m = showStatus ? state.message : null;
+  const icon = m && (m.icon === "warning" && m.severity === "red" ? warningRed : MESSAGE_ICON[m.icon]);
+  const hidden = m?.flashing && !state.blink;
   return (
-    <div style={{ opacity: hidden ? 0 : 1 }}>
-      <img className="a" src={icon} alt="" style={m.icon === "abs" || m.icon === "warning" ? { left: 102.2, top: 68, width: 24.02, height: 17.44 } : { left: 98.6, top: 65.4, width: 31.2, height: 22.7, objectFit: "contain" }} />
-      <p className="t t-msg1">{m.title}</p>
-      {m.subtitle && <p className="t t-msg2">{m.subtitle}</p>}
-    </div>
+    <p className="t t-line">
+      <span className="t-mode" style={MODE_STYLE[state.mode]}>{state.mode}</span>
+      {showStatus && <span className="t-sep" aria-hidden="true">·</span>}
+      {m ? (
+        <span className={`t-st ${m.severity}`} style={{ opacity: hidden ? 0 : 1 }}>
+          <img src={icon!} alt="" />
+          {m.title}{m.subtitle && ` · ${m.subtitle}`}
+        </span>
+      ) : (
+        showStatus && <span className="t-st">{STATUS_OK}</span>
+      )}
+    </p>
   );
 }
 
 function ParamPanel({ state }: { state: ClusterState }) {
   const s = state.screen.kind === "params" ? state.screen : null;
   return (
-    <div className="panel" style={{ left: 44, top: 51 }}>
+    <div className="panel" style={{ left: 28, top: 51 }}>
       {PARAMS.map((p, i) => {
         const sel = s?.selected === i;
         return (
@@ -195,7 +215,7 @@ function ParamPanel({ state }: { state: ClusterState }) {
 function ModePanel({ state }: { state: ClusterState }) {
   const selected = state.screen.kind === "modes" ? state.screen.selected : 0;
   return (
-    <div className="panel" style={{ left: 44, top: 51 }}>
+    <div className="panel" style={{ left: 28, top: 51 }}>
       {RIDING_MODES.map((m, i) => (
         <div className={`row${i === selected ? " sel" : ""}`} key={m} style={{ ["--accent" as string]: MODE_ACCENT[m] }}>
           <span className="lab">{m}</span>
@@ -221,7 +241,7 @@ function viewRows(state: ClusterState, view: number): [string, string, string][]
 }
 function ViewsPanel({ state, view }: { state: ClusterState; view: number }) {
   return (
-    <div className="views" style={{ left: 40, top: 60 }}>
+    <div className="views" style={{ left: 30, top: 58 }}>
       <p className="v-title">{VIEWS[view]}</p>
       {viewRows(state, view).map(([l, v, u]) => (
         <p className="v-row" key={l}><span className="v-lab">{l}</span><span className="v-val">{v}{u && <small>{u}</small>}</span></p>
@@ -234,6 +254,7 @@ function ViewsPanel({ state, view }: { state: ClusterState; view: number }) {
 // Source: Figma file 7h8baVVBXfCwBsWUUHjD3N, node 1:52565 "Road Mode- 01" (slide 31, Interface 03).
 // Native size 610 x 225.4 px. Every Figma element sits at the position and size taken from the frame.
 export function RoadCluster({ state }: { state: ClusterState }) {
+  const cue = useShiftCue(state);
   if (state.screen.kind === "off") return <div className="cluster" role="img" aria-label="Simulated instrument panel, ignition off" />;
   if (state.screen.kind === "splash") {
     return (
@@ -260,44 +281,38 @@ export function RoadCluster({ state }: { state: ClusterState }) {
     <div className="cluster" role="img" aria-label={`Simulated ${state.mode} mode, ${state.speedKmh} kilometres per hour, gear ${state.gear}`}>
       {/* top row */}
       <p className={`t t-air${state.ambientTempC <= 4 ? " warn" : ""}`} style={dim}>Air {state.ambientTempC} °C</p>
-      {state.navActive && <img className="a" src={location} alt="" style={{ left: 495.55, top: 11.55, width: 10.5, height: 12.9, ...dim }} />}
+      {state.navActive && <img className="a" src={location} alt="" style={{ left: 484, top: 11.55, width: 10.5, height: 12.9, ...dim }} />}
       <p className="t t-clock" style={dim}>{state.clock}</p>
 
-      {/* left: scroll arrows, then a message or a menu panel */}
+      {/* left: scroll arrows, and a menu panel when one is open. The left block is otherwise empty: the status and
+          warnings moved to the line under the dial (Sukhman). */}
       <img className="a hint" src={scrollLeft} alt="" style={{ left: 9.07, top: 98.57, width: 11.34, height: 27.5 }} />
-      {s.kind === "run" && state.message && <Message m={state.message} blink={state.blink} />}
-      {/* left block: an issue (message) when there is one; otherwise a quiet status line (Sukhman: whenever there
-          are no issues). Smaller and silver so a real message is a clear change. Wording: STATUS_OK (approved). */}
-      {s.kind === "run" && !state.message && !test && (
-        <div>
-          <img className="a" src={statusOk} alt="" style={{ left: 84.5, top: 93.5, width: 17, height: 17 }} />
-          <p className="t t-status">{STATUS_OK.title}</p>
-          {STATUS_OK.subtitle && <p className="t t-status t-sub">{STATUS_OK.subtitle}</p>}
-        </div>
-      )}
       {s.kind === "params" && <ParamPanel state={state} />}
       {s.kind === "modes" && <ModePanel state={state} />}
       {s.kind === "views" && <ViewsPanel state={state} view={s.view} />}
 
       {/* centre: speed arc, speed, unit, turn arrows, mode */}
-      <RpmArc rpm={state.rpm} shift={state.shift === "shift"} limiter={limiter} shiftFrom={state.shiftFrom} redFrom={state.redFrom} />
-      <p className="t t-speed">{state.speedKmh}</p>
-      <p className="t t-unit">km/h</p>
-      {state.demo && <img className="a" src={arrows} alt="" style={{ left: 276.58, top: 141.8, width: 56.99, height: 17.43 }} />}
-      <div className="a turn" style={{ left: 276.58, top: 141.8, width: 28.5, height: 17.43, maskPosition: "0 0", WebkitMaskPosition: "0 0", ...turnLit(state.turn.left) }} />
-      <div className="a turn" style={{ left: 305.08, top: 141.8, width: 28.5, height: 17.43, maskPosition: "-28.5px 0", WebkitMaskPosition: "-28.5px 0", ...turnLit(state.turn.right) }} />
-      <p className="t t-mode" style={MODE_STYLE[state.mode]}>{state.mode}</p>
+      {/* the dial (arc, speed, km/h) is scaled up as one group for the real 6.9 in screen (README, larger dial) */}
+      <div className="dial">
+        <RpmArc rpm={state.rpm} cue={cue} shiftFrom={state.shiftFrom} redFrom={state.redFrom} />
+        <p className="t t-speed">{state.speedKmh}</p>
+        <p className="t t-unit">km/h</p>
+      </div>
+      {/* turn arrows in the gap between the arc's ends; the Figma frame drew both in grey for placement (demo) */}
+      <div className="a turn" style={{ left: 241, top: 163, width: 28.5, height: 17.43, maskPosition: "0 0", WebkitMaskPosition: "0 0", ...(state.demo ? DEMO_ARROW : turnLit(state.turn.left)) }} />
+      <div className="a turn" style={{ left: 343, top: 163, width: 28.5, height: 17.43, maskPosition: "-28.5px 0", WebkitMaskPosition: "-28.5px 0", ...(state.demo ? DEMO_ARROW : turnLit(state.turn.right)) }} />
+      <StatusLine state={state} showStatus={s.kind === "run" && !test} />
 
-      {/* right: gear and scroll arrows. Gear is green in neutral, red while the limiter flashes. */}
-      <p className={`t t-gear${neutral ? " gear-n" : ""}${limiter ? " gear-limit" : ""}`}>{test ? "N" : state.gear}</p>
+      {/* right: gear and scroll arrows. Gear is green in neutral and at the shift point, red at the limiter. */}
+      <p className={`t t-gear${neutral || cue === "shift" ? " gear-n" : ""}${limiter ? " gear-limit" : ""}`}>{test ? "N" : state.gear}</p>
       <p className="t t-gearlabel">GEAR</p>
       {/* gear-shift indication above the gear (Ducati: green lamp) */}
       {state.shiftHint === "up" && <span className="a shift-arrow up" aria-hidden="true" />}
       <img className="a hint" src={scrollRight} alt="" style={{ left: 589.28, top: 96.48, width: 11.34, height: 32.65 }} />
 
       {/* bottom row: tell-tales (dark until their event), fuel, temperature bar */}
-      <img className="a lamp" src={drl} alt="" style={{ left: 17, top: 196.5, width: 39.75, height: 19, opacity: drlOn ? 1 : 0 }} />
-      <img className="a lamp" src={highBeam} alt="" style={{ left: 24.2, top: 196.5, width: 25.3, height: 19, opacity: highOn ? 1 : 0 }} />
+      <img className="a lamp" src={drl} alt="" style={{ left: 17, top: 202.5, width: 39.75, height: 19, opacity: drlOn ? 1 : 0 }} />
+      <img className="a lamp" src={highBeam} alt="" style={{ left: 24.2, top: 202.5, width: 25.3, height: 19, opacity: highOn ? 1 : 0 }} />
       {LAMPS.map(({ id, src, box }) => {
         const asset = state.demo && id === "oil" ? oilCanOrange : state.demo && id === "coolant" ? coolantOrange : src;
         const on = lampOpacity(state.lamps[id], state.blink, test);
@@ -311,7 +326,7 @@ export function RoadCluster({ state }: { state: ClusterState }) {
         ))}
         <p className={`range${lowFuel ? " warn" : ""}`}>{state.rangeKm}<small>km</small></p>
       </div>
-      {(state.demo || state.lamps.coolant || test) && <img className="a" src={tempBar} alt="" style={{ left: 526.73, top: 197.68, width: 67.45, height: 16.95 }} />}
+      {(state.demo || state.lamps.coolant || test) && <img className="a" src={tempBar} alt="" style={{ left: 526.73, top: 203.68, width: 67.45, height: 16.95 }} />}
     </div>
   );
 }

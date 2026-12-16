@@ -9,9 +9,12 @@ Read this first in every session. Keep it short and current.
 - Related site: https://bike-dashboard-research.vercel.app/ (survey analysis; separate repo). Do not link this project to the portfolio yet.
 
 ## Status (update when it changes)
+- ROAD MODE 01 + K DECISIONS (Sukhman, Dec 2026, awaiting review): the Road cluster takes K's minimal decisions: no rpm numerals, whole-arc shift cue (grey, amber get ready, green shift, red limiter), and one line under the dial "ROAD · Systems OK · Ride safe" where warnings replace the status. Logged in `README.md`. Preview: https://claude.ai/artifact/PMFPNCMZHqWm5hsU4q4ahN
+- RECOVERY (Dec 2026): uncommitted work was lost with a cloud container. Sound, side stand rule, neutral revving, larger dial and K were rebuilt from the conversation and the live previews; the rebuilt output matched the published files byte for byte. NOT recovered: the research report and notes (`reports/`, `research_notes/`) and the design studies (`design/`). Commit often: Claude never commits (rule 8), so anything not pushed by Sukhman can be lost.
+- K (design "Column") has its own simulator, `k.html` (`src/k/`), live at https://claude.ai/artifact/7ZxiM3CWGDvaorRD4pqsq7. Roadmap (Sukhman): 1 functional K (built); 2 design changes to K (rounds 1 and 2 done, `plans/pending/k-stage-2-design-changes.md`); 3 K in the Panigale V4 S; 4 view and camera angle, then a website; 5 environment (scoped only after the view is decided). Do not build ahead of the current step.
+- Stage 3 (engine sound) APPROVED: generated Twin Pulse sound, starter, quickshift, limiter, overrun, indicator tick, wind; starts at ignition, V mutes (`src/engineSound.ts`, plan archived `plans/archive/stage-3-engine-sound.md`). Also: side stand lifts by itself on start (no L key), neutral revving, larger dial for the 6.9 in screen.
 - Stage 1 APPROVED and pushed: keyboard input, scripted engine and gearbox model, RPM arc, simulation label, key hints. Its gear speeds are placeholders and will be replaced by the real V4 S ratios (Stage 2b).
-- Stage 3 (engine sound) PLANNED, waiting for Sukhman's answers: `plans/pending/stage-3-engine-sound.md`.
-- Stage 2b APPROVED and pushed (plan archived: `plans/archive/stage-2b-dashboard-logic.md`): real V4 S engine and gearbox, key-on and start rules, switches, dash menus, trip and fuel, messages and demo event keys. Everything on the cluster is now state driven.  Follow-ups done and pushed: per-gear limiter from the owner's manuals, steady meter, clutch fade, empty meter at idle. Private preview: https://claude.ai/artifact/PMFPNCMZHqWm5hsU4q4ahN (republish after each approved stage).
+- Stage 2b APPROVED and pushed (plan archived: `plans/archive/stage-2b-dashboard-logic.md`): real V4 S engine and gearbox, key-on and start rules, switches, dash menus, trip and fuel, messages and demo event keys. Everything on the cluster is now state driven.  Follow-ups done and pushed: per-gear limiter from the owner's manuals, steady meter, clutch fade, empty meter at idle. Private preview: https://claude.ai/artifact/PMFPNCMZHqWm5hsU4q4ahN (republish after each change).
 - Inputs: keyboard only (decided). Page design, scenarios and testing use (S4 to S6) are NOT decided. Ask before building them.
 - Decided: bike is the Ducati Panigale V4 S (MY25 data). Simulator must follow the real interface IA and real values. Rear ABS Inactive and the bottom tell-tales are demo placement, they light only on a fault or event.
 - RE-DESIGN CLARIFIED: it is a REFINEMENT of Road Mode 01, not a new design. Keep the central arc dial with speed inside, gear right, ROAD under the arc, left message block, bottom lamp row, top row. Change only spacing, small elements and the approved information (fuel with range, air, clock always on; navigation one press away). Refinements are in `src/RoadCluster.tsx` and logged in `README.md`, including Sukhman's flagged changes (shared headlight slot, arc with round ends and equal 2,000 rpm divisions with numerals outside, no dotted ring, scale ring with 500 rpm ticks, red zone and pointer (from a Scrambler dial reference), wider speed and gear label spacing, left block shows an issue, else a quiet status line "Systems OK / Ride safe" (approved)); previews `?preview=r-rest`, `r-ready`, `r-fuel`, `r-ice`, `r-oil`, `r-views`, `r-check`. APPROVED and committed (rounds 1 to 4). The studies below are research only, superseded as designs.
@@ -23,13 +26,15 @@ Read this first in every session. Keep it short and current.
 
 ## Commands (verified: Node 22.22.0, npm 10.9.4)
 - `npm install`
-- `npm run dev` : dev server (Vite, default port 5173)
+- `npm run dev` : dev server (Vite, default port 5173); the K simulator is at `/k.html`
 - `npm run build` : type-check + static build into `dist/` (about 1 s)
 - `npm run preview` : serve `dist/`
 - `node scripts/check-model.ts` : headless check of the engine model against the measured 0 to 100, 0 to 200 and top speed
 - No test runner is set up. Check changes by building, then comparing a screenshot against `reference/figma-road-mode-01.png`.
 
 ## File map
+- `k.html`, `src/k/` : the K simulator (`KApp.tsx` page and screen switch, `KCluster.tsx` every K screen, `icons.ts` tinted icons, `k.css` day and night tokens). `vite.config.ts` builds both pages.
+- `src/engineSound.ts` : Web Audio engine sound driven by the bike each frame
 - `src/App.tsx` : fits the cluster to the window (`useFitScale`, max scale 2.4), simulation label, key hints
 - `src/useCluster.ts` : keyboard map (spec section 7) and the frame loop
 - `src/vehicleModel.ts` : engine and gearbox model (real V4 S gearing and torque, fitted drag; no imports so it runs headless)

@@ -18,10 +18,16 @@ Success criteria:
 | 4 | Mute: a key and a page button, remembered for the visit | `src/App.tsx`, `src/useCluster.ts` | Keyboard reachable, visible focus |
 | 5 | Review: a 30 to 45 s clip with sound | scratchpad only | Sent to Sukhman |
 
-## Decisions (pending answers)
-- D1 Source of the sound: pending Q1
-- D2 Extra sounds: pending Q2
-- D3 Mute key and default: pending Q3
+## Decisions
+- D1 Source: generated in the browser (Sukhman)
+- D2 Extra sounds: all (indicator tick, wind, starter, quickshift, limiter, overrun)
+- D3 Starts at ignition, V mutes, plus a Sound button
+- D4 Side stand lifts by itself when the engine starts; the L key is gone (Sukhman, game rule)
 
 ## Never in this stage
 Riding world, Race and Wet layouts, music, any downloaded or streamed audio.
+
+## Progress
+- Built. Checks: build passes; offline render at 3,000 rpm repeats every 40.07 ms (40.00 expected); scripted ride recorded with its audio re-rendered offline from the live log; spectrogram shows start, neutral revs, shifts, overrun and kill. Not checked: how it sounds through real speakers.
+- APPROVED (Sukhman, freeze): plan done; sound, automatic side stand, neutral revving and the larger dial are part of the frozen Road Mode 01 version.
+- Recovered (Dec 2026): the uncommitted work was lost with a cloud container; the source was rebuilt from this conversation and the live preview, and the rebuilt files match the published version 11 byte for byte.

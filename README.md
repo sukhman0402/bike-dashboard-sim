@@ -15,7 +15,7 @@ Working simulator of Design 3 (Figma slide 31, node `1:52565` "Road Mode- 01") f
 - Arc scale is 0 to 16,000 rpm (placeholder, see `docs/functional-spec.md` section 8).
 
 ## Keys (functional spec section 7, approved)
-- Ride: `K` ignition, `Enter` start, `W` throttle (hold), `S` brake (hold), `Space` clutch (hold), `E` / `Q` shift up / down, `N` neutral, `L` side stand, `X` kill switch.
+- Ride: `K` ignition, `Enter` start, `W` throttle (hold), `S` brake (hold), `Space` clutch (hold), `E` / `Q` shift up / down, `N` neutral, `X` kill switch, `V` mute sound. The side stand has no key (Sukhman, game rule): it lifts by itself when the engine starts.
 - Handlebar: `,` / `.` left / right indicator, `H` hazard, `B` high beam.
 - Dash: Up / Down cycle the views (one press away) and scroll menus, Right selects, Left goes back, `M` riding mode list.
 - Demo (until the riding world exists): `1` ice, `2` oil pressure, `3` ABS fault, `4` low fuel, `5` service due. Each key toggles its event.
@@ -26,14 +26,14 @@ Working simulator of Design 3 (Figma slide 31, node `1:52565` "Road Mode- 01") f
 - Fitted to measured magazine data: drive efficiency 0.82, drag area 0.37 m2, wheelie-control limit. Check with `node scripts/check-model.ts` (RACE A: 0 to 100 km/h 3.40 s, 0 to 200 km/h 6.98 s, top 298.7 km/h true, 314 shown; verified by running it).
 - Placeholders: idle 1,300 rpm, Medium and Low power at 88% and 70%, throttle twist time per power mode, launch clutch slip (engine up to 3,000 rpm above the wheel in Road and Sport, 2,500 in Wet, 5,500 in Race, fading so the needle always climbs; Sukhman flagged the old 7,500 rpm hold that froze the meter for 1 to 2 s), brake 0.95 g, engine braking, fuel flow (0.9 L/h plus 0.5 L per kWh), coolant warm-up speed, DSC, EBC and ABS level ranges.
 - Unverified (spec section 8): shift cue 13,500 rpm, limiter 15,000 rpm, red zone 15,000 to 16,000.
-- Rules: a gear that would pass the limiter is refused; neutral is found from 1st or 2nd only (it sits between them); the engine starts in neutral, or in gear with the clutch held and the side stand up; the engine stops if the side stand is down in gear, on the kill switch, or with an empty tank; the riding mode changes only with the throttle closed.
+- Rules: a gear that would pass the limiter is refused; neutral is found from 1st or 2nd only (it sits between them); the engine starts in neutral, or in gear with the clutch held; the engine stops on the kill switch or with an empty tank; the riding mode changes only with the throttle closed.
 
 ## Dash behaviour (Stage 2b)
 - Key-on: dark screen, Ducati logo 1.5 s, all tell-tales 2 s (slide 19), then the run screen. Oil lamp lit until the engine runs.
 - Messages: red first, several cycle every 3 s, red flashes for its first 10 s then holds [Official rule]. Message texts ("ABS fault / See dealer", "Service due / In 1,000 km") are placeholders for Sukhman's review. "Rear ABS / Inactive" shows when the ABS level is 3 or lower (Race A and Race B).
 - Indicators self-cancel after 0.5 km (placeholder). DRL is on while the engine runs; high beam takes its slot.
 - Menus close after 10 s without a press (placeholder). Clock is device time.
-- Start steps (Sukhman's change, page chrome): until the bike first moves, a row under the cluster lists the five steps (K ignition, Enter start, L side stand up, E 1st gear, W throttle), ticks the done ones and highlights the next. The hint line explains why W does nothing in neutral, and asks for a click when an embedded page has no keyboard focus.
+- Start steps (Sukhman's change, page chrome): until the bike first moves, a row under the cluster lists the four steps (K ignition, Enter start, E 1st gear, W throttle), ticks the done ones and highlights the next. The hint line explains why W does nothing in neutral, and asks for a click when an embedded page has no keyboard focus.
 - Shift bracket (Sukhman's change, round 2: "match the actual V4 S"). Sources: Panigale V4 2019 and Streetfighter V4 S 2024 owner's manuals (same 1,103 cc engine; the MY25 manual could not be read).
   - Rev limiter by gear [Official]: "Maximum rpm: 14500 rpm / 15000 rpm (6th gear)". The engine model now cuts at 14,500 in 1st to 5th and 15,000 in 6th, and refuses a downshift that would pass the new gear's limiter.
   - Shift-up cue [Official rule]: the wake turns amber and blinks, and the green gear-shift lamp lights (drawn as a green arrow above the gear). Threshold 13,500 rpm [Inferred: MY25 owner report; the 2019 manual says 13,000]. Over-rev: the wake flashes red.
@@ -95,3 +95,21 @@ Known departures from the raw export, found by comparing renders against the Fig
 - `npm run build` runs `tsc -b` then `vite build`; verified passing.
 - Deploy: Vercel, Framework preset "Other", build command `npm run build`, output directory `dist`.
 - Working with Claude Code: open this folder and start `claude`; it reads `CLAUDE.md` automatically.
+
+## Engine sound (Stage 3, approved into the freeze)
+- Generated in the browser with Web Audio (`src/engineSound.ts`): the V4 S "Twin Pulse" firing order (0, 90, 290 and 380 of 720 degrees) played at rpm / 120 Hz, plus exhaust filter, intake noise, wind, starter, quickshift dip, limiter stutter, overrun pops and the indicator tick. Starts with the ignition key; `V` or the Sound button mutes. All levels are placeholders tuned by ear. Verified: the 3,000 rpm render repeats every 40.07 ms (40.00 expected). Not checked: real speakers.
+
+## Larger dial and layout re-balance (approved into the freeze)
+- The real screen is 6.9 in, 1280 x 480 (0.128 mm per px); one design px is 0.2686 mm. At the old sizes the rpm numerals were about 1.7 mm high, well below ISO 15008's 12 arcmin minimum at 700 mm.
+- The dial group (arc, speed, km/h) scales by 1.22 from the arc's top centre (`.dial` in `src/cluster.css`). To make room: gear 86 px at x 511, GEAR label 13 px, message and status text 21 and 18 px from x 38, turn arrows either side of the mode name (x 241 and 343), fuel range 16.7 px, units 11 px. Departure from the Figma frame, inferred from the screen size; untested on a real panel.
+
+## Recovery note (Dec 2026)
+- The uncommitted work above (sound, side stand rule, neutral revving, larger dial) and the K simulator were lost with a cloud container and rebuilt from the conversation and the two live previews. The rebuilt build output matches the published files byte for byte (Road Mode 01 version 11, K version 3). The README text for these items was rewritten from memory and is shorter than the lost version.
+
+## Road Mode 01 with the design K decisions (Sukhman, Dec 2026)
+Sukhman asked for K's minimal decisions in the Road cluster. Departures from the Figma frame, all [Inferred] design choices, not tested on a real panel:
+- **No rpm numerals.** The 0 to 16 numbers around the arc are gone (they drew too much attention). The equal 2,000 rpm segments and the 500 rpm scale ring stay.
+- **Shift cue on the whole arc, held steady:** neutral light grey while riding, amber "get ready" from 1,500 rpm below the shift point [Placeholder lead], green at the shift point (Ducati's shift colour), red at the limiter. Amber switches off 300 rpm below where it switches on. The Figma red gradient wake is replaced by grey so colour on the arc only ever means a cue. The scale ring shows a faint amber band before the shift point, a green mark at the shift point and the red zone. The gear turns green at the shift point (with the existing green up arrow) and red at the limiter.
+- **Mode and status on one line under the dial:** "ROAD · Systems OK · Ride safe" (option chosen by Sukhman); an active warning takes the status place in its colour with its icon ("ROAD · Rear ABS · Inactive"), the mode stays. A new red warning flashes its text for 10 s. The left message block is empty while riding; menus and views still open there.
+- **Room for the line:** it sits below the arc's ends (top 185 px) so a long warning cannot touch them; the bottom row (tell-tales, fuel, temperature bar) moved down 6 px; the turn arrows moved up into the gap between the arc's ends (top 163 px).
+- Checked (scripted ride, Chromium): warm engine, full throttle in 1st, Road mode: grey, amber for about 0.58 s, green for about 0.39 s, then red. Oil pressure (red), Rear ABS, ice, lamp check, indicators, views, mode list, rider aids: no page errors. Not checked: real screen, sunlight, sound.

@@ -9,7 +9,7 @@ import { POWER_SCALE, limitFor, SHIFT_RPM, START, shiftDown, shiftNeutral, shift
 
 export type Held = { throttle: boolean; brake: boolean; clutch: boolean };
 export type Action =
-  | "ignition" | "enter" | "kill" | "stand" | "shiftUp" | "shiftDown" | "neutral"
+  | "ignition" | "enter" | "kill" | "shiftUp" | "shiftDown" | "neutral"
   | "left" | "right" | "hazard" | "highBeam" | "up" | "down" | "back" | "select" | "mode"
   | "demoIce" | "demoOil" | "demoAbs" | "demoFuel" | "demoService";
 
@@ -23,7 +23,7 @@ export type Bike = {
   phase: Phase;
   phaseT: number;
   kill: boolean; // kill switch in the stop position
-  stand: boolean; // side stand down
+  stand: boolean; // side stand down. Game rule (Sukhman): it lifts by itself when the engine starts, so there is no stand key
   turn: "off" | "left" | "right" | "hazard";
   turnKm: number; // distance since the indicator went on
   highBeam: boolean;
@@ -98,8 +98,7 @@ function startEngine(b: Bike): Bike {
   if (b.kill) return note(b, "Kill switch is on. Press X to set it to run.");
   if (b.fuelL <= 0) return note(b, "Fuel tank is empty.");
   if (b.v.gear !== "N" && !b.held.clutch) return note(b, "In gear: hold Space (clutch) to start, or select neutral.");
-  if (b.v.gear !== "N" && b.stand) return note(b, "Raise the side stand (L) to start in gear.");
-  return { ...b, v: { ...b.v, running: true, rpm: 1300 }, note: null };
+  return { ...b, v: { ...b.v, running: true, rpm: 1300 }, stand: false, note: null };
 }
 
 // Dash buttons on the left switchgear. Up and Down cycle the views (one press away) from the main page.
@@ -165,10 +164,6 @@ export function press(b: Bike, a: Action): Bike {
   if (a === "demoService") return { ...b, faults: { ...b.faults, service: !b.faults.service } };
   if (a === "demoFuel") return { ...b, fuelL: b.fuelL <= RESERVE_L ? 11.4 : 3.6 };
   if (a === "hazard") return { ...b, turn: b.turn === "hazard" ? "off" : "hazard" };
-  if (a === "stand") {
-    if (!b.stand && b.v.speedKmh > 1) return note(b, "Stop before putting the side stand down.");
-    return { ...b, stand: !b.stand };
-  }
   if (a === "kill") return { ...(b.kill ? b : stopEngine(b)), kill: !b.kill };
   if (a === "shiftUp") return { ...b, v: shiftUp(b.v) };
   if (a === "shiftDown") return { ...b, v: shiftDown(b.v) };
@@ -197,7 +192,6 @@ export function tick(b0: Bike, held: Held, dt: number): Bike {
   if (b.screen.kind !== "run" && b.screen.kind !== "off" && b.screen.kind !== "splash" && b.menuT > MENU_TIMEOUT_S) b = { ...b, screen: run };
 
   // Start rules that stop a running engine [Official]
-  if (b.v.running && b.stand && b.v.gear !== "N") b = note(stopEngine(b), "Engine stopped: side stand down while in gear. Press L to raise it.");
   if (b.v.running && b.fuelL <= 0) b = note(stopEngine(b), "Out of fuel.");
 
   const setup = { power: MODE_DEFAULTS[b.mode].power, dwc: b.levels.dwc };
@@ -325,7 +319,6 @@ export function startSteps(b: Bike): StartStep[] | null {
   return [
     { key: "K", label: "Ignition on", done: b.phase !== "off" },
     { key: "Enter", label: "Start engine", done: b.v.running },
-    { key: "L", label: "Side stand up", done: !b.stand },
     { key: "E", label: "1st gear", done: b.v.gear !== "N" },
     { key: "W", label: "Hold throttle", done: b.v.speedKmh > 1 },
   ];
@@ -337,8 +330,7 @@ export function hintFor(b: Bike): string {
   if (b.phase === "off") return "Press K to switch the ignition on.";
   if (b.phase !== "ready") return "Key-on check.";
   if (!b.v.running) return b.kill ? "Kill switch is on. Press X, then Enter to start." : "Press Enter to start the engine.";
-  if (b.v.gear === "N" && b.held.throttle) return "In neutral the engine revs but the bike does not move. Raise the stand (L), then press E for 1st.";
-  if (b.stand) return "Raise the side stand with L, then select 1st with E.";
+  if (b.v.gear === "N" && b.held.throttle) return "Revving in neutral: the bike does not move. Press E for 1st gear.";
   if (b.v.gear === "N") return "Press E for 1st gear, then hold W.";
   if (shiftHint(b) === "up") return "Shift up now: press E.";
   if (coldLimit(b) < Infinity) return `Engine warming up (${Math.round(b.coolantC)} °C): keep it under ${coldLimit(b).toLocaleString("en-GB")} rpm.`;

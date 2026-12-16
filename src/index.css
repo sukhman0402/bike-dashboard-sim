@@ -111,3 +111,18 @@ body {
   border-bottom-width: 2px;
   border-radius: 4px;
 }
+.mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  font: 500 13px/1.4 "Inter", sans-serif;
+  color: #f0f0f0;
+  background: #1c1c1c;
+  border: 1px solid #5a5a5a;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.mute[aria-pressed="true"] { color: #a6a6a6; }
+.mute:focus-visible { outline: 2px solid #FFBF00; outline-offset: 2px; }
+.mute kbd { font: 600 11px/1.4 "Inter", sans-serif; padding: 0 5px; border: 1px solid #5a5a5a; border-radius: 3px; }

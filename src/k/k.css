@@ -1,0 +1,31 @@
+/* Design K tokens. Night is negative polarity (ISO 15008 asks for it at night); day is positive polarity for a
+   non-sheltered display. Contrast against the background (WCAG maths): night text 18.8, labels 10.2, amber 11.5,
+   red 5.9, green 10.7; day text 18.0, labels 8.0, amber text 5.3, red 5.2, green text 4.8. */
+.k-dash { display: block; width: 1280px; height: 480px; border-radius: 22px; }
+.k-dash text { font-family: "Inter", sans-serif; font-variant-numeric: tabular-nums; }
+.k-dash.off-screen { box-shadow: inset 0 0 0 1px #1a1a1a; }
+.k-dash.night {
+  --bg: #000000; --fg: #F2F2F2; --fg2: #B5B5B5; --off: #242424; --rule: #3A3A3A;
+  --amber: #FFB000; --amberT: #FFB000; --red: #FF3B30; --redT: #FF3B30; --redoff: #7A1F1A; --amberoff: #3A2A08;
+  --green: #2BD45A; --greenT: #2BD45A; --blue: #4C86FF;
+  --wP: 700; --wH: 800; --wS: 600;
+}
+.k-dash.day {
+  --bg: #F4F4F1; --fg: #0A0A0A; --fg2: #4A4A4A; --off: #D8D8D3; --rule: #B9B9B3;
+  --amber: #C56A00; --amberT: #9A5200; --red: #D00000; --redT: #D00000; --redoff: #E39A94; --amberoff: #EBD3AE;
+  --green: #0B8A3A; --greenT: #067A30; --blue: #1F55E0;
+  --wP: 800; --wH: 900; --wS: 700;
+}
+.k-dash .bg { fill: var(--bg); } .k-dash .fg { fill: var(--fg); } .k-dash .fg2 { fill: var(--fg2); }
+.k-dash .off { fill: var(--off); } .k-dash .redoff { fill: var(--redoff); } .k-dash .amberoff { fill: var(--amberoff); }
+.k-dash .amber { fill: var(--amber); } .k-dash .amberT { fill: var(--amberT); }
+.k-dash .red { fill: var(--red); } .k-dash .redT { fill: var(--redT); }
+.k-dash .rule-ink { fill: var(--rule); } .k-dash .green { fill: var(--green); } .k-dash .greenT { fill: var(--greenT); } .k-dash .blue { fill: var(--blue); }
+
+/* Page chrome additions (the rest comes from ../index.css). */
+.k-frame { border-radius: 22px; box-shadow: 0 0 0 2px #1f1f1f, 0 18px 48px rgba(0, 0, 0, 0.6); }
+.k-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.k-screen { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.k-screen-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #a6a6a6; }
+.k-screen-label kbd { font: 600 11px/1.4 "Inter", sans-serif; padding: 0 5px; color: #f0f0f0; border: 1px solid #5a5a5a; border-radius: 3px; }
+.k-screen .mute[aria-pressed="true"] { color: #0b0b0b; background: #f0f0f0; border-color: #f0f0f0; }

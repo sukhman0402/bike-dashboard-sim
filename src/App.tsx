@@ -32,8 +32,8 @@ const KEY_GROUPS: { title: string; keys: { keys: string[]; action: string }[] }[
       { keys: ["Space"], action: "Clutch" },
       { keys: ["E", "Q"], action: "Shift up, down" },
       { keys: ["N"], action: "Neutral" },
-      { keys: ["L"], action: "Side stand" },
       { keys: ["X"], action: "Kill switch" },
+      { keys: ["V"], action: "Mute sound" },
     ],
   },
   {
@@ -98,6 +98,11 @@ export default function App() {
         </ol>
       )}
       {!frozen && <p className="sim-hint" role="status">{live.hint}</p>}
+      {!frozen && (
+        <button type="button" className="mute" aria-pressed={live.muted} onClick={live.toggleMute}>
+          {live.muted ? "Sound off" : "Sound on"} <kbd>V</kbd>
+        </button>
+      )}
       <footer className="key-groups" aria-label="Keyboard controls">
         {KEY_GROUPS.map((g) => (
           <section className="key-group" key={g.title} aria-label={g.title}>
